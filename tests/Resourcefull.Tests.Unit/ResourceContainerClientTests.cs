@@ -1125,6 +1125,46 @@ public class ResourceContainerClientTests
             It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
     }
 
+    [Theory]
+    [InlineData(5, 5, true)]
+    [InlineData(5, 7, true)]
+    [InlineData(5, 0, false)]
+    [InlineData(5, 2, false)]
+    [InlineData(0, 0, false)]
+    public async Task UploadAsync_ShouldWarnOnlyWhenTheStreamIsAtItsEnd_WhenGivenAStreamPosition(int length, int position, bool warns)
+    {
+        // Arrange
+        var logger = new Mock<ILogger>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        var client = NewClient(NewRepository().Object, logger: logger.Object);
+        var content = new MemoryStream(new byte[length]) { Position = position };
+
+        // Act
+        await client.UploadAsync("name", content);
+
+        // Assert
+        logger.Verify(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Exactly(warns ? 1 : 0));
+    }
+
+    [Fact]
+    public async Task UploadAsync_ShouldStoreTheVersion_WhenLoggingTheStreamAtItsEndThrows()
+    {
+        // Arrange
+        var repository = NewRepository();
+        var logger = new Mock<ILogger>();
+        logger.Setup(l => l.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+        logger.Setup(l => l.Log(It.IsAny<LogLevel>(), It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>())).Throws(new AggregateException("logger unavailable"));
+        var client = NewClient(repository.Object, logger: logger.Object);
+
+        // Act
+        ResourceInfo result = await client.UploadAsync("name", new MemoryStream(new byte[5]) { Position = 5 });
+
+        // Assert
+        Assert.Equal("name", result.Name);
+    }
+
     [Fact]
     public async Task UploadAsync_ShouldReturnTheStoredVersion_WhenLoggingAPruneFailureThrows()
     {

@@ -26,13 +26,26 @@ internal partial class ResourceContainerClient(ResourceRepository resourceReposi
         => _telemetry.RunAsync("upload", ContainerName, resourceName, activity =>
         {
             activity?.SetTag("resourcefull.write_mode", WriteModeTag(options?.Mode ?? ResourceWriteMode.Create));
-            return UploadCoreAsync(resourceName, content, options, cancellationToken);
+            return UploadCoreAsync(resourceName, content, options, activity, cancellationToken);
         }, "resourcefull.conditional", options?.Conditions is { IsEmpty: false });
 
-    private async Task<ResourceInfo> UploadCoreAsync(string resourceName, Stream content, ResourceUploadOptions? uploadOptions, CancellationToken cancellationToken)
+    private async Task<ResourceInfo> UploadCoreAsync(string resourceName, Stream content, ResourceUploadOptions? uploadOptions,
+        Activity? activity, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(content);
         ResourceNames.ThrowIfInvalidNewResourceName(resourceName);
+        if (content is { CanSeek: true, Length: > 0 } && content.Position >= content.Length)
+        {
+            activity?.SetTag("resourcefull.content_at_end", true);
+            try
+            {
+                LogContentAtEnd(_logger, ContainerName, resourceName);
+            }
+            catch
+            {
+                // A logging provider that throws mustn't fail an upload over a warning.
+            }
+        }
 
         uploadOptions ??= new ResourceUploadOptions();
         options.ThrowIfUnsearchable(uploadOptions.Metadata.AsReadOnly(), "options");
@@ -930,4 +943,8 @@ internal partial class ResourceContainerClient(ResourceRepository resourceReposi
     [LoggerMessage(Level = LogLevel.Warning,
         Message = "Pruning older versions of {ContainerName}/{ResourceName} failed; they stay until a later write of the name prunes them, or they expire.")]
     private static partial void LogPruneFailed(ILogger logger, Exception exception, string containerName, string resourceName);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "The stream uploaded to {ContainerName}/{ResourceName} is already at its end, so the upload stores no content. Rewind the stream first if that isn't intended.")]
+    private static partial void LogContentAtEnd(ILogger logger, string containerName, string resourceName);
 }

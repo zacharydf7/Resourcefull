@@ -28,6 +28,8 @@ Usually the stream wasn't at the start (rewind it with `stream.Position = 0`), o
 
 Uploads read from the stream's current position. A `MemoryStream` you've just written is positioned at its end, so
 rewind it first. Otherwise the upload stores an empty version, which with `Replace` replaces the existing content.
+Resourcefull logs a warning and sets `resourcefull.content_at_end` on the upload's [span](telemetry.md) when a stream
+that can seek is at its end and isn't empty. A stream that can't seek, such as a network stream, gets neither.
 
 ## `ArgumentException` for a name that looks fine
 

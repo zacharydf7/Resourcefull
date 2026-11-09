@@ -337,6 +337,26 @@ public sealed class TelemetryTests : IDisposable
         Assert.Equal(tag, Assert.Single(SpansIn(root), s => s.OperationName == "resourcefull copy").GetTagItem("resourcefull.write_mode"));
     }
 
+    [Theory]
+    [InlineData(5, 5, true)]
+    [InlineData(5, 7, true)]
+    [InlineData(5, 0, null)]
+    [InlineData(5, 2, null)]
+    [InlineData(0, 0, null)]
+    public async Task UploadAsync_ShouldTagAStreamAtItsEnd_WhenGivenAStreamPosition(int length, int position, bool? tag)
+    {
+        // Arrange
+        using ServiceProvider provider = NewServices();
+        IResourceContainerClient container = await provider.GetRequiredService<IResourceServiceClient>().CreateContainerAsync("c");
+        using Activity root = TestSource.StartActivity("test")!;
+
+        // Act
+        await container.UploadAsync("upload", new MemoryStream(new byte[length]) { Position = position });
+
+        // Assert
+        Assert.Equal(tag, Assert.Single(SpansIn(root), s => s.OperationName == "resourcefull upload").GetTagItem("resourcefull.content_at_end"));
+    }
+
     [Fact]
     public async Task DownloadStreamingAsync_ShouldNotTagARange_WhenGivenNone()
     {

@@ -109,7 +109,7 @@ metrics. It also has:
 
 | Operation | Methods | Extra span tags |
 |---|---|---|
-| `upload` | `UploadAsync`, both overloads | `resourcefull.conditional`; `resourcefull.write_mode`: `create` or `replace`; a `resourcefull prune` child span for pruning older versions; with an [upload inspector](upload-inspection.md), a `resourcefull inspect` child span, with `resourcefull.inspection_outcome`; with SQL Server, `resourcefull.batches`: the batches of about a MiB its content was stored in |
+| `upload` | `UploadAsync`, both overloads | `resourcefull.conditional`; `resourcefull.write_mode`: `create` or `replace`; `resourcefull.content_at_end`, when a stream that can seek and isn't empty was already at its end; a `resourcefull prune` child span for pruning older versions; with an [upload inspector](upload-inspection.md), a `resourcefull inspect` child span, with `resourcefull.inspection_outcome`; with SQL Server, `resourcefull.batches`: the batches of about a MiB its content was stored in |
 | `upload_start` | `StartUploadAsync`, which starts an [upload session](uploading-in-parts.md) | |
 | `upload_get` | `GetUploadAsync` | |
 | `upload_append` | `AppendUploadAsync` | `resourcefull.offset`: where the append started |
@@ -165,8 +165,8 @@ used instead, the `get_policy` span records the failure and `resourcefull.policy
 ## Logs
 
 Resourcefull logs through `ILogger`, under its own class names in the `Resourcefull` namespace: a warning when a prune
-fails, and an error when an expiry sweep fails. With SQL Server, EF Core also logs under its own categories, which can
-look alarming:
+fails or an upload's stream is already at its end, and an error when an expiry sweep fails. With SQL Server, EF Core
+also logs under its own categories, which can look alarming:
 
 - **`Microsoft.EntityFrameworkCore.Infrastructure`** logs each retry of a transient failure, at `Information`. The
   `resourcefull.sqlserver.retries` counter counts the same retries.
