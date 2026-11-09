@@ -105,8 +105,41 @@ its `ETag`:
 
 When a file is refused, the response has the status code from [the table below](#what-people-see-when-they-upload),
 with [problem details](https://www.rfc-editor.org/rfc/rfc9457) that name the refused file in `file` and list the files
-stored before it in `stored`. Without JavaScript, the browser shows the person this JSON as it is. To show a page of
-your own instead, send the form with `fetch` and build the page from the response:
+stored before it in `stored`.
+
+Without JavaScript, the browser shows the person this JSON as it is. To show a page of your own instead, give
+`Results.SharedUpload` a `FormRedirect` that returns your page's URL for how the form went. The browser is sent there
+with 303 See Other:
+
+```csharp
+app.MapMethods("/upload/{token}/{**name}", ["PUT", "POST"], (string token, string? name, IResourceServiceClient resources) =>
+    Results.SharedUpload(resources, token, new SharedUploadOptions
+    {
+        FormRedirect = outcome => outcome.Reason is null
+            ? "/claims/uploaded?count=" + outcome.Stored.Count
+            : "/claims/upload-failed?status=" + outcome.StatusCode
+    }, name));
+```
+
+`FormRedirect` gets a `SharedUploadFormOutcome`, which holds:
+
+- `HttpContext`: the request that posted the form.
+- `StatusCode`: what the form would have been answered with, such as 201 when every file was stored, or 415 for a file
+  of a type the link doesn't accept.
+- `Stored`: the names of the files stored, as the form sent them.
+- `RefusedFile`: the name of the file refused, if any.
+- `Reason`: why the form was refused, or `null` when every file was stored.
+
+A form posted to a link that has expired or isn't valid is sent to your page too, with a `StatusCode` of 410 or 404.
+The file names come from the form, and `Reason` can hold one of them or your
+[upload inspector's](upload-inspection.md) reason, so encode them before you put them in a URL or a page. Better still,
+have your page pick its message from the `StatusCode`, as the example does: anyone can change text carried in a URL and
+send that URL to someone else.
+
+Only a form the browser posts itself is redirected. A page that sends the form with `fetch` still gets the JSON, because
+the browser marks its request with a `Sec-Fetch-Mode` other than `navigate`. So does a client that isn't a browser, such
+as `HttpClient` or curl, which sends no `Sec-Fetch-Mode` and doesn't ask for HTML. That way, one endpoint can serve a plain
+form and a page that builds on it with script:
 
 ```javascript
 const response = await fetch(form.action, { method: "POST", body: new FormData(form) });
@@ -162,7 +195,8 @@ file. The upload is then held to that length: a body cut short stores nothing.
 When the store refuses an upload (the row for a missing container, and the rows from 409 Conflict down), the
 response has a message of its own rather than the exception's, which would name the container and could say how
 full it is. The request's preconditions (`If-Match`, `If-None-Match`) are ignored: the link's `Mode` decides whether
-an existing file is replaced.
+an existing file is replaced. With a [`FormRedirect`](#or-from-a-plain-html-form), a form the browser posts itself gets
+**303 See Other** to your page instead, with the status code from this table in the outcome.
 
 ## Large files: resumable uploads
 
@@ -280,6 +314,7 @@ It gets the same `ResourceUploadCompletedContext` as `OnCompletedAsync`: the req
 and `ClientMetadata`, which for a form holds the file's name in the form, as `filename`, and for a body sent with `PUT` or
 `POST` is empty. It's called once for each file stored, so a form's refused file doesn't get a call. If it throws, the
 file stays stored, the exception propagates as it would from any endpoint, and a form's remaining files aren't stored.
+To pass a callback and a [`FormRedirect`](#or-from-a-plain-html-form) together, set `OnStored` in `SharedUploadOptions`.
 
 ## Checking a token yourself
 
@@ -292,5 +327,7 @@ For an endpoint of your own, such as a page that shows the person uploading whic
 Each request that uses an upload link gets `resourcefull.link` on its span: `valid`, `expired` or `invalid`, as a
 download link's does. A stored file records the usual `upload` operation. For a resumable upload, only the request
 that starts it gets `resourcefull.link`, since that's the one that checks the link. Every request of the upload also gets
-`resourcefull.tus`, as described in [Resumable uploads](aspnet-core/resumable-uploads.md#telemetry). See
-[Telemetry](telemetry.md).
+`resourcefull.tus`, as described in [Resumable uploads](aspnet-core/resumable-uploads.md#telemetry). When a
+`FormRedirect` sends the browser on to your page, the request gets `resourcefull.form_status` on its span and its
+`http.server.request.duration` metric: the status code the form would have been answered with, such as 201 or 415,
+which the 303 hides. See [Telemetry](telemetry.md).

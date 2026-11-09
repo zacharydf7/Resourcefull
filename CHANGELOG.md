@@ -38,7 +38,8 @@ Free to use under the Resourcefull License, including in commercial projects, wi
 - **[Serving downloads](docs/aspnet-core/serving-downloads.md) and [accepting uploads](docs/aspnet-core/accepting-uploads.md)**
   with ETags, preconditions and ranges, and [exceptions turned into status codes](docs/aspnet-core/status-codes.md).
 - **[Download links](docs/sharing-links.md) and [upload links](docs/upload-links.md)** that work without signing in, until
-  they expire.
+  they expire. A [plain HTML form](docs/upload-links.md#or-from-a-plain-html-form) can post to an upload link and send the
+  person on to a page of yours.
 - **[Resumable uploads](docs/aspnet-core/resumable-uploads.md)** over tus, for Uppy and tus-js-client.
 - **[A dashboard](docs/aspnet-core/dashboard.md)** for each store, showing health, usage against limits, files and their
   versions.

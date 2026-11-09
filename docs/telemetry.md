@@ -201,7 +201,10 @@ Core records each request's status code, 304, 412 and 413 included, in its own m
 preconditions, the package adds `resourcefull.precondition` to the request's span: `met`, `not_modified` or `failed`.
 A request that opens a [signed link](sharing-links.md), uploads through an [upload link](upload-links.md), or starts
 a resumable upload through one, gets `resourcefull.link`: `valid`, `expired` or `invalid`. A link for a [named store](several-stores.md) also gets
-`resourcefull.store`. A request to the [dashboard](aspnet-core/dashboard.md) gets `resourcefull.dashboard`, naming
+`resourcefull.store`. When an upload link's
+[`FormRedirect`](upload-links.md#or-from-a-plain-html-form) sends a browser that posted a form on to a page of yours,
+the request gets `resourcefull.form_status` on its span and its `http.server.request.duration` metric: the status code
+the form would have been answered with, which the 303 hides, so refused forms still count in error rates. A request to the [dashboard](aspnet-core/dashboard.md) gets `resourcefull.dashboard`, naming
 what it asked for, such as `containers`, `largest` or, for a change, `upload`; the
 [dashboard's telemetry](aspnet-core/dashboard.md#telemetry) lists them all. A request to a dashboard for a named store
 also gets `resourcefull.store`. A request to the

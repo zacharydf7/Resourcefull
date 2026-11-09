@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Net.Http.Headers;
@@ -39,11 +40,16 @@ namespace Resourcefull.AspNetCore;
 /// An <see cref="OnStored"/> callback is called once for each file stored, after the file is stored and before the answer
 /// is sent. If it throws, the file stays stored, the exception propagates, and a form's remaining files aren't stored.
 /// </para>
+/// <para>
+/// With a <see cref="FormRedirect"/>, a form the browser posts itself, rather than one a page sends with <c>fetch</c>,
+/// gets 303 See Other to the page <see cref="FormRedirect"/> returns instead of the answer above. That happens once the
+/// form is stored or refused, and also when the link has expired or isn't valid.
+/// </para>
 /// </summary>
 public sealed class SharedUploadHttpResult : IResult, IActionResult
 {
     internal SharedUploadHttpResult(IResourceServiceClient resources, string token, string? resourceName,
-        Func<ResourceUploadCompletedContext, Task>? onStored = null)
+        Func<ResourceUploadCompletedContext, Task>? onStored = null, Func<SharedUploadFormOutcome, string>? formRedirect = null)
     {
         ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(token);
@@ -51,6 +57,7 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
         Token = token;
         ResourceName = resourceName;
         OnStored = onStored;
+        FormRedirect = formRedirect;
     }
 
     /// <summary>The client the upload is stored through.</summary>
@@ -65,6 +72,9 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
     /// <summary>Called once for each file stored; <see langword="null"/> for no callback.</summary>
     public Func<ResourceUploadCompletedContext, Task>? OnStored { get; }
 
+    /// <summary>Where to send a browser that posted a form; <see langword="null"/> to answer every form with JSON.</summary>
+    public Func<SharedUploadFormOutcome, string>? FormRedirect { get; }
+
     /// <inheritdoc />
     public async Task ExecuteAsync(HttpContext httpContext)
     {
@@ -78,7 +88,10 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
 
         if (check is { Status: ResourceLinkStatus.Expired })
         {
-            response.StatusCode = StatusCodes.Status410Gone;
+            if (RedirectsForm(request))
+                await RedirectFormAsync(httpContext, StatusCodes.Status410Gone, "The upload link has expired.", null, []).ConfigureAwait(false);
+            else
+                response.StatusCode = StatusCodes.Status410Gone;
             return;
         }
         // A form's files are named in the form, so a request that names one too is for a name the link doesn't cover.
@@ -89,7 +102,10 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
         }
         if (check is not { Status: ResourceLinkStatus.Valid, Link: { } link } || IsForm(request) || link.NameFor(ResourceName) is not { } name)
         {
-            response.StatusCode = StatusCodes.Status404NotFound;
+            if (RedirectsForm(request))
+                await RedirectFormAsync(httpContext, StatusCodes.Status404NotFound, "The upload link isn't valid.", null, []).ConfigureAwait(false);
+            else
+                response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
 
@@ -136,6 +152,17 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
         HttpMethods.IsPost(request.Method)
         && MediaTypeHeaderValue.TryParse(request.ContentType, out MediaTypeHeaderValue? type)
         && type?.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Whether to answer the request with <see cref="FormRedirect"/>: only for a form a browser posts by navigating. A page's
+    /// script that sends the form with <c>fetch</c>, or any other client, reads the JSON instead, since a client that
+    /// followed the redirect would never see a refusal. A browser too old to send <c>Sec-Fetch-Mode</c> is taken to be
+    /// navigating when it asks for HTML, as a navigation does and other clients don't by default.
+    /// </summary>
+    private bool RedirectsForm(HttpRequest request) =>
+        FormRedirect is not null && IsForm(request) && (request.Headers["Sec-Fetch-Mode"] is [{ } mode]
+            ? mode.Equals("navigate", StringComparison.OrdinalIgnoreCase)
+            : request.GetTypedHeaders().Accept.Any(a => a.MediaType.Equals("text/html", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Stores the files in a <c>multipart/form-data</c> form, stopping at the first one refused.</summary>
     private async Task StoreFormAsync(HttpContext httpContext, SignedResourceUploadLink link)
@@ -227,25 +254,61 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
             await RefuseFileAsync(httpContext, StatusCodes.Status400BadRequest, "The form has no file.", null, stored).ConfigureAwait(false);
             return;
         }
-        await TypedResults.Json(new StoredFiles(stored), statusCode: StatusCodes.Status201Created).ExecuteAsync(httpContext).ConfigureAwait(false);
+        if (RedirectsForm(request))
+            await RedirectFormAsync(httpContext, StatusCodes.Status201Created, null, null, stored).ConfigureAwait(false);
+        else
+            await TypedResults.Json(new StoredFiles(stored), statusCode: StatusCodes.Status201Created).ExecuteAsync(httpContext).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Answers a form whose reading failed with <paramref name="failure"/>: 413 Content Too Large when it's larger than
     /// the server accepts, and 400 Bad Request when it's cut short or malformed.
     /// </summary>
-    private static Task RefuseUnreadableAsync(HttpContext httpContext, Exception failure, string? fileName, List<StoredFile> stored) =>
+    private Task RefuseUnreadableAsync(HttpContext httpContext, Exception failure, string? fileName, List<StoredFile> stored) =>
         failure is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge }
             ? RefuseFileAsync(httpContext, StatusCodes.Status413PayloadTooLarge, "The form is larger than this server accepts.", fileName, stored)
             : RefuseFileAsync(httpContext, StatusCodes.Status400BadRequest,
                 "The form couldn't be read: it was cut short, or isn't valid multipart/form-data.", fileName, stored);
 
     /// <summary>
-    /// Answers a form with problem details naming the file refused, if any, and the files stored before it, once the
-    /// rest of the form is read and discarded: a server that answers before it has read what a browser is still
-    /// sending may drop the connection, and the browser then shows an error rather than the answer.
+    /// Answers a form with problem details naming the file refused, if any, and the files stored before it, or with
+    /// <see cref="FormRedirect"/>.
     /// </summary>
-    private static async Task RefuseFileAsync(HttpContext httpContext, int status, string title, string? fileName, List<StoredFile> stored)
+    private async Task RefuseFileAsync(HttpContext httpContext, int status, string title, string? fileName, List<StoredFile> stored)
+    {
+        if (RedirectsForm(httpContext.Request))
+        {
+            await RedirectFormAsync(httpContext, status, title, fileName, stored).ConfigureAwait(false);
+            return;
+        }
+        await DiscardRestAsync(httpContext).ConfigureAwait(false);
+        await TypedResults.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?>
+        {
+            ["file"] = fileName,
+            ["stored"] = stored
+        }).ExecuteAsync(httpContext).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends the browser to the page <see cref="FormRedirect"/> returns for the form's outcome, with 303 See Other, and
+    /// tags the request's span and its duration metric with the status the form would have been answered with, which the
+    /// redirect hides, so refusals still show in error rates.
+    /// </summary>
+    private async Task RedirectFormAsync(HttpContext httpContext, int status, string? reason, string? fileName, List<StoredFile> stored)
+    {
+        await DiscardRestAsync(httpContext).ConfigureAwait(false);
+        httpContext.Features.Get<IHttpActivityFeature>()?.Activity.SetTag("resourcefull.form_status", status);
+        httpContext.Features.Get<IHttpMetricsTagsFeature>()?.Tags.Add(new("resourcefull.form_status", status));
+        string location = FormRedirect!(new SharedUploadFormOutcome(httpContext, status, [.. stored.Select(f => f.Name)], fileName, reason));
+        httpContext.Response.StatusCode = StatusCodes.Status303SeeOther;
+        httpContext.Response.Headers.Location = location;
+    }
+
+    /// <summary>
+    /// Reads and discards the rest of the request's body before answering: a server that answers before it has read what
+    /// a browser is still sending may drop the connection, and the browser then shows an error rather than the answer.
+    /// </summary>
+    private static async Task DiscardRestAsync(HttpContext httpContext)
     {
         try
         {
@@ -255,11 +318,6 @@ public sealed class SharedUploadHttpResult : IResult, IActionResult
         {
             // What's left can't be read, such as a body past the server's size limit: answer anyway.
         }
-        await TypedResults.Problem(statusCode: status, title: title, extensions: new Dictionary<string, object?>
-        {
-            ["file"] = fileName,
-            ["stored"] = stored
-        }).ExecuteAsync(httpContext).ConfigureAwait(false);
     }
 
     /// <summary>The files a form stored.</summary>

@@ -1,9 +1,11 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Resourcefull.AspNetCore;
@@ -13,7 +15,7 @@ namespace Resourcefull.Tests.AspNetCore;
 /// <summary>
 /// A minimal API over the in-memory provider, served by the test server, with endpoints built from the package the way
 /// an application would: download, download inline under another name, download looked up by the result (which
-/// answers ranges), download through a signed link, upload, upload through a signed link (a body put, or a form posted),
+/// answers ranges), download through a signed link, upload, upload through a signed link (a body put, or a form posted, and one sent on to a page),
 /// one that throws a given exception, a Razor page that downloads, and the dashboard, open to anyone, with Resourcefull's
 /// health check: read-only at <c>/resourcefull</c>, and with changes and links at <c>/editable</c>. A second store, named
 /// <see cref="ArchiveStore"/>, has link endpoints of its own under <c>/archive</c>. Each app has Data Protection keys of
@@ -39,7 +41,7 @@ internal sealed class TestApp : IAsyncDisposable
 
     public IServiceProvider Services => _app.Services;
 
-    /// <summary>What the <c>onStored</c> callback of <c>/upload-hooked</c> was called with.</summary>
+    /// <summary>What the <c>onStored</c> callbacks of <c>/upload-hooked</c> and <c>/upload-redirected</c> were called with.</summary>
     public ConcurrentQueue<ResourceUploadCompletedContext> Stored { get; private init; } = new();
 
     /// <summary>What the app logged, as each message's category and text.</summary>
@@ -119,6 +121,23 @@ internal sealed class TestApp : IAsyncDisposable
                 return stored.Version.Name.EndsWith("fail", StringComparison.Ordinal)
                     ? throw new InvalidOperationException("The app's save failed.")
                     : Task.CompletedTask;
+            }, name));
+        // Sends a browser that posts a form to /uploaded, with how the form went in the query.
+        app.MapPost("/upload-redirected/{token}/{**name}", (string token, string? name, IResourceServiceClient resources) =>
+            Results.SharedUpload(resources, token, new SharedUploadOptions
+            {
+                OnStored = stored =>
+                {
+                    storedFiles.Enqueue(stored);
+                    return Task.CompletedTask;
+                },
+                FormRedirect = outcome => QueryHelpers.AddQueryString("/uploaded", new Dictionary<string, string?>
+                {
+                    ["status"] = outcome.StatusCode.ToString(CultureInfo.InvariantCulture),
+                    ["stored"] = string.Join(",", outcome.Stored),
+                    ["file"] = outcome.RefusedFile,
+                    ["reason"] = outcome.Reason
+                })
             }, name));
         app.MapGet("/archive/shared/{token}", (string token, [FromKeyedServices(ArchiveStore)] IResourceServiceClient archive) =>
             Results.SharedDownload(archive, token));

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Net;
 using System.Net.Http.Headers;
 using Resourcefull.AspNetCore;
@@ -80,6 +81,45 @@ public sealed class PreconditionTelemetryTests
         // Assert
         Assert.Equal(expectedStatus, status);
         Assert.Equal(expected, link);
+    }
+
+    [Fact]
+    public async Task SharedUpload_ShouldRecordTheFormsStatusOnTheRequestSpanAndMetric_WhenItSendsTheBrowserToTheFormRedirect()
+    {
+        // Arrange: a form whose file the link doesn't accept, which the redirect would otherwise hide.
+        await using TestApp app = await TestApp.StartAsync();
+        string token = (await app.Links.CreateUploadTokenAsync(new ResourceUploadLink(TestApp.Container)
+        {
+            NamePrefix = "in/", AllowedContentTypes = ["image/*"]
+        }))!;
+        var form = new MultipartFormDataContent { { new StringContent("<p>"), "files", "page.html" } };
+        form.First().Headers.ContentType = new MediaTypeHeaderValue("text/html");
+
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/upload-redirected/{token}") { Content = form };
+        request.Headers.Add("Sec-Fetch-Mode", "navigate");
+        var measured = new ConcurrentQueue<object?>();
+        using var meters = new MeterListener
+        {
+            InstrumentPublished = (instrument, listener) =>
+            {
+                if (instrument.Name == "http.server.request.duration") listener.EnableMeasurementEvents(instrument);
+            }
+        };
+        meters.SetMeasurementEventCallback<double>((_, _, tags, _) =>
+        {
+            foreach (KeyValuePair<string, object?> tag in tags)
+                if (tag.Key == "resourcefull.form_status") measured.Enqueue(tag.Value);
+        });
+        meters.Start();
+
+        // Act
+        (HttpStatusCode status, object? formStatus) = await SendAsync(app, request, "resourcefull.form_status");
+
+        // Assert: the span and the request's duration both say the form was refused, though it was answered with 303.
+        Assert.Equal(HttpStatusCode.SeeOther, status);
+        Assert.Equal(415, formStatus);
+        Assert.True(SpinWait.SpinUntil(() => !measured.IsEmpty, TimeSpan.FromSeconds(5)), "The request's duration was never recorded.");
+        Assert.Equal(415, Assert.Single(measured));
     }
 
     [Theory]

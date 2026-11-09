@@ -84,8 +84,8 @@ public sealed class ResourceUploadLinkEndpointOptions
 
 /// <summary>
 /// A file that has just been stored, given to <see cref="ResourceUploadEndpointOptions.OnCompletedAsync"/>,
-/// <see cref="ResourceUploadLinkEndpointOptions.OnCompletedAsync"/> and the <c>onStored</c> callback of
-/// <c>Results.SharedUpload</c>.
+/// <see cref="ResourceUploadLinkEndpointOptions.OnCompletedAsync"/>, the <c>onStored</c> callback of
+/// <c>Results.SharedUpload</c>, and <see cref="SharedUploadOptions.OnStored"/>.
 /// </summary>
 public sealed class ResourceUploadCompletedContext
 {

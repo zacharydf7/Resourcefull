@@ -77,6 +77,27 @@ public static class ResourcefullResults
             ArgumentNullException.ThrowIfNull(onStored);
             return new SharedUploadHttpResult(resources, token, resourceName, onStored);
         }
+
+        /// <summary>
+        /// Stores the request's body through a signed upload link, as
+        /// <see cref="SharedUpload(IResourceServiceClient, string, string?)"/> does, with <paramref name="options"/>: a
+        /// callback for each file stored, and where to send a browser that posted a form. See <see cref="SharedUploadHttpResult"/>.
+        /// </summary>
+        /// <param name="resources">The client to store the upload through.</param>
+        /// <param name="token">The token from the link's URL.</param>
+        /// <param name="options">What to do once a file is stored, and once a form is stored or refused.</param>
+        /// <param name="resourceName">
+        /// The name the holder gave, from the URL, for a link with a prefix; <see langword="null"/> or empty for a link to
+        /// one name.
+        /// </param>
+        /// <returns>The result, which checks the token and stores the body when it runs.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="options"/> is null.</exception>
+        public static IResult SharedUpload(IResourceServiceClient resources, string token, SharedUploadOptions options,
+            string? resourceName = null)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+            return new SharedUploadHttpResult(resources, token, resourceName, options.OnStored, options.FormRedirect);
+        }
     }
 }
 
@@ -111,6 +132,14 @@ public static class ResourcefullTypedResults
         {
             ArgumentNullException.ThrowIfNull(onStored);
             return new SharedUploadHttpResult(resources, token, resourceName, onStored);
+        }
+
+        /// <inheritdoc cref="ResourcefullResults.SharedUpload(IResourceServiceClient, string, SharedUploadOptions, string?)"/>
+        public static SharedUploadHttpResult SharedUpload(IResourceServiceClient resources, string token, SharedUploadOptions options,
+            string? resourceName = null)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+            return new SharedUploadHttpResult(resources, token, resourceName, options.OnStored, options.FormRedirect);
         }
     }
 }

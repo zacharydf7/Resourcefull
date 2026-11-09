@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.WebUtilities;
 using Resourcefull.AspNetCore;
+using Resourcefull.Testing;
 
 namespace Resourcefull.Tests.AspNetCore;
 
@@ -292,5 +294,101 @@ public class FormUploadLinkTests
         // Assert
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(sent, await ReadAsync(app, "message"));
+    }
+
+    /// <summary>
+    /// A form posted to <c>/upload-redirected</c>, by default as a browser posts one when the page navigates; with no
+    /// <paramref name="fetchMode"/>, as a browser too old to send <c>Sec-Fetch-Mode</c> does, or with no
+    /// <paramref name="accept"/> either, as a client that isn't a browser does.
+    /// </summary>
+    private static Task<HttpResponseMessage> PostRedirectedAsync(TestApp app, string token, HttpContent form, string? fetchMode = "navigate",
+        string? accept = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/upload-redirected/{token}") { Content = form };
+        if (fetchMode is not null) request.Headers.Add("Sec-Fetch-Mode", fetchMode);
+        if (accept is not null) request.Headers.Add("Accept", accept);
+        return app.Client.SendAsync(request);
+    }
+
+    /// <summary>The query of the page the response sends the browser to, which <c>/upload-redirected</c> fills from the outcome.</summary>
+    private static Dictionary<string, string> Outcome(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.SeeOther, response.StatusCode);
+        string location = response.Headers.Location!.OriginalString;
+        Assert.StartsWith("/uploaded?", location, StringComparison.Ordinal);
+        return QueryHelpers.ParseQuery(location[location.IndexOf('?', StringComparison.Ordinal)..]).ToDictionary(p => p.Key, p => p.Value.ToString());
+    }
+
+    [Fact]
+    public async Task SharedUpload_ShouldSendTheBrowserToTheFormRedirectWithTheFilesStored_WhenAFormIsStored()
+    {
+        // Arrange
+        await using TestApp app = await TestApp.StartAsync();
+
+        // Act
+        HttpResponseMessage response = await PostRedirectedAsync(app, await TokenAsync(app, prefix: "in/"),
+            Form(("photo.jpg", "image/jpeg", "one"), ("form.pdf", "application/pdf", "two")));
+
+        // Assert: the redirect carries the outcome, the files are stored, and the callback in the options was called for each.
+        Assert.Equal(new Dictionary<string, string> { ["status"] = "201", ["stored"] = "photo.jpg,form.pdf" }, Outcome(response));
+        Assert.Equal(("one", "two"), (await ReadAsync(app, "in/photo.jpg"), await ReadAsync(app, "in/form.pdf")));
+        Assert.Equal(["in/photo.jpg", "in/form.pdf"], app.Stored.Select(s => s.Version.Name));
+    }
+
+    [Fact]
+    public async Task SharedUpload_ShouldSendTheBrowserToTheFormRedirectNamingTheRefusal_WhenAFormIsRefused()
+    {
+        // Arrange: a browser too old to send Sec-Fetch-Mode, and a form whose second file the link doesn't accept.
+        await using TestApp app = await TestApp.StartAsync();
+
+        // Act
+        HttpResponseMessage response = await PostRedirectedAsync(app, await TokenAsync(app, prefix: "in/", types: ["image/*"]),
+            Form(("first.jpg", "image/jpeg", "one"), ("second.html", "text/html", "two")), fetchMode: null);
+
+        // Assert
+        Assert.Equal(new Dictionary<string, string>
+        {
+            ["status"] = "415", ["stored"] = "first.jpg", ["file"] = "second.html", ["reason"] = "The upload link accepts only image/*."
+        }, Outcome(response));
+        Assert.Null(await app.Files.GetResourceInfoAsync("in/second.html"));
+    }
+
+    [Theory]
+    [InlineData("expired", "410", "The upload link has expired.")]
+    [InlineData("invalid", "404", "The upload link isn't valid.")]
+    public async Task SharedUpload_ShouldSendTheBrowserToTheFormRedirect_WhenAFormIsPostedToALinkThatDoesntWork(string link,
+        string expectedStatus, string expectedReason)
+    {
+        // Arrange
+        var clock = new ManualTimeProvider();
+        await using TestApp app = await TestApp.StartAsync(clock: clock);
+        string token = link == "invalid" ? "not-a-token" : await TokenAsync(app, prefix: "in/");
+        clock.Now = clock.Now.AddHours(2);
+
+        // Act
+        HttpResponseMessage response = await PostRedirectedAsync(app, token, Form(("photo.jpg", "image/jpeg", "one")));
+
+        // Assert
+        Assert.Equal(new Dictionary<string, string> { ["status"] = expectedStatus, ["stored"] = "", ["reason"] = expectedReason },
+            Outcome(response));
+        Assert.Null(await app.Files.GetResourceInfoAsync("in/photo.jpg"));
+    }
+
+    [Theory]
+    [InlineData("cors", "*/*")]
+    [InlineData(null, null)]
+    public async Task SharedUpload_ShouldAnswerWithJson_WhenAPageWithFetchOrAClientThatIsntABrowserSendsTheForm(string? fetchMode,
+        string? accept)
+    {
+        // Arrange: a page's fetch, or a client such as HttpClient, which would follow a redirect and never see a refusal.
+        await using TestApp app = await TestApp.StartAsync();
+
+        // Act
+        HttpResponseMessage response = await PostRedirectedAsync(app, await TokenAsync(app, prefix: "in/"),
+            Form(("photo.jpg", "image/jpeg", "one")), fetchMode, accept);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Equal(["photo.jpg"], await StoredAsync(response));
     }
 }
