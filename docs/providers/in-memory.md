@@ -40,3 +40,28 @@ public async Task SaveAsync_ShouldStoreTheReport_WhenGivenAFile()
 
 For tests of time-dependent code, register a `TimeProvider` before building the provider; the in-memory store stamps
 `LastModified` with it.
+
+### With a test host
+
+A test host such as `WebApplicationFactory` runs your application's own startup, which has already called
+`AddResourcefull`, so calling it again in `ConfigureTestServices` throws "Resourcefull is already added". Choose the
+provider in the application instead, from something the test host sets, such as its environment:
+
+```csharp
+// In Program.cs
+builder.Services.AddResourcefull(options =>
+{
+    if (builder.Environment.IsEnvironment("Testing")) options.UseInMemory();
+    else options.UseSqlServer(builder.Configuration.GetConnectionString("Files")!);
+});
+```
+
+```csharp
+// In a test
+await using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>()
+    .WithWebHostBuilder(host => host.UseEnvironment("Testing"));
+using HttpClient client = factory.CreateClient();
+```
+
+Don't remove `IResourceServiceClient` from the services to get past that error: the first registration's settings stay
+behind.

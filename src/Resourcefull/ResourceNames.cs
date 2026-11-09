@@ -42,12 +42,12 @@ public static class ResourceNames
     public static bool IsValidResourceName([NotNullWhen(true)] string? name)
         => !string.IsNullOrWhiteSpace(name) && FindProblem(name, MaxResourceNameLength, strict: true) is null;
 
-    // The checks for a name that must already exist keep the rules from before 4.0, so a name stored then that the
+    // The checks for a name that must already exist are looser than those for a new name, so a stored name that the
     // stricter rules refuse can still be read, deleted, and moved or renamed to a name they accept.
 
     /// <summary>
-    /// Whether <paramref name="name"/> is a resource name a store could hold: the rules from before 4.0, which an
-    /// export's names are checked against, so an export of a name stored then can still be imported.
+    /// Whether <paramref name="name"/> is a resource name a store could hold, under the looser rules an export's names are
+    /// checked against.
     /// </summary>
     internal static bool IsValidStoredResourceName([NotNullWhen(true)] string? name)
         => !string.IsNullOrWhiteSpace(name) && FindProblem(name, MaxResourceNameLength, strict: false) is null;

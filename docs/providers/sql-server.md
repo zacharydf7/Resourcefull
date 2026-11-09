@@ -88,7 +88,7 @@ await app.Services.MigrateResourcefullDatabaseAsync();
 ```
 
 Run it from a deployment step, or at startup of a single instance. Turning on `READ_COMMITTED_SNAPSHOT`, which the
-first provisioning does, disconnects every other session on the database.
+first provisioning does, rolls back any transaction another session has open on the database and ends that session.
 
 **With the scripts.** `Resourcefull.SqlServer` ships idempotent SQL scripts in its package's `scripts` folder, for
 example `~/.nuget/packages/resourcefull.sqlserver/<version>/scripts/`. Create the database, then run `Resourcefull.sql`
@@ -119,7 +119,6 @@ safe to run again.
 |---|---|
 | Running the application | `db_datareader` and `db_datawriter` on the database |
 | Provisioning or upgrading | `db_owner` on the database (to create tables and turn on `READ_COMMITTED_SNAPSHOT`), plus `CREATE DATABASE` if `MigrateResourcefullDatabaseAsync` should create it |
-| Recording hashes for older versions | `db_datareader` and `db_datawriter` |
 
 So the application can run with a least-privileged login, and a deployment step with a stronger one provisions the
 database.
@@ -133,6 +132,15 @@ The row versions live in `tempdb`.
 RCSI applies to the whole database. In a database shared with your application it changes how your own queries read
 too: they see the last committed data instead of waiting for writers. Most applications are unaffected or better off,
 but if yours relies on read-committed blocking, give Resourcefull a database of its own.
+
+Turning RCSI on rolls back any transaction another session has open on the database and ends that session; idle
+sessions carry on. To choose when that happens, turn it on yourself before provisioning, as a login with `db_owner`:
+
+```sql
+ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;
+```
+
+Provisioning skips this step when RCSI is already on.
 
 ## Retries
 
@@ -159,8 +167,7 @@ fails instead of being retried.
 An upload is retried a step at a time: its content goes in about a MiB at a time, and a batch that fails is sent
 again from what it holds, so even a stream that can't seek, such as an HTTP request body, carries on.
 Copies, restores and imports are retried too: copies and restores run within the database, and an import
-reads the version's file from the export again. The exception is copying or restoring a version stored before 3.0
-that has no hash yet, which reads it through the application; [record the hashes](sql-server-upgrades.md#recording-hashes-for-older-versions) to retry those too.
+reads the version's file from the export again.
 
 Once it's running, see [How SQL Server stores files](sql-server-storage.md) for what to expect from it, and
 [Upgrading the database](sql-server-upgrades.md) for moving to a new release.

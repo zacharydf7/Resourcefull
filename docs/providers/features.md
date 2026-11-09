@@ -50,7 +50,7 @@ Some behavior follows the store underneath, though every provider meets the same
 - **How precisely times are kept.** PostgreSQL keeps times to the microsecond, so a more precise expiry or imported
   version time is cut to the microsecond. The others keep .NET's full precision, a tenth of a microsecond.
 - **The null character.** PostgreSQL and SQLite can't store U+0000, so they refuse a name, version ID, content type or
-  origin that contains one, which an older release's export might carry. No provider accepts one in a new name, since
+  origin that contains one, which an export might carry. No provider accepts one in a new name, since
   the name rules refuse control characters.
 - **The largest file.** SQL Server, PostgreSQL and SQLite store a file in chunks, and the file system as one file, with
   no limit of their own. S3 takes a single upload of up to 5 TiB, the most it keeps in one object, and Azure Blob one of

@@ -103,9 +103,7 @@ if (restored is null) { /* no such name or version */ }
 The restored version is measured like any upload: it gets its own `VersionId`, `ContentLength`, `ContentHash` and
 `LastModified`, and the older version's content type and metadata. A restore is a copy within the store,
 as [copying](copying-and-moving.md) is: with SQL Server, the content doesn't pass through your application, and a
-transient failure is retried rather than ending the restore. (A version stored before 3.0 is still read through the
-application, and can't be retried once its content has started, until the [hash backfill](providers/sql-server-upgrades.md#recording-hashes-for-older-versions)
-records its hash.) Its `CopiedFrom` names the version it restored, so
+transient failure is retried rather than ending the restore. Its `CopiedFrom` names the version it restored, so
 a history view can show it. A restore works in any container that still has the version. In a
 container that keeps a single version, an older version exists only with expiry on, for the five minutes after it's
 replaced.

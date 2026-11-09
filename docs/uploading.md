@@ -72,6 +72,3 @@ find duplicates, or serve it as an HTTP ETag.
 
 If you know the length in advance, declare it in `Headers.ContentLength`. An upload whose content turns out longer or
 shorter throws `ResourceContentLengthMismatchException` and stores nothing, which catches a truncated request body.
-
-Versions stored before hashes were recorded have `ContentHash = null` until the
-[backfill](providers/sql-server-upgrades.md#recording-hashes-for-older-versions) reaches them.

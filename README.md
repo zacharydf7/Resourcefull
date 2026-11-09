@@ -116,4 +116,4 @@ you're trying to do, plus the API reference. Deciding between Resourcefull, obje
 ## License
 
 Free to use, including in commercial projects, under the Resourcefull License, which comes with each package in its
-`LICENSE` file. Versions before 4.0 were released under the MIT license, which still applies to them.
+`LICENSE` file.

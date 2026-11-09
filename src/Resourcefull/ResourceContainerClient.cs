@@ -750,8 +750,8 @@ internal partial class ResourceContainerClient(ResourceRepository resourceReposi
     }
 
     /// <summary>
-    /// Fills in a version's <see cref="ResourceInfo.ContentLength"/> from its stored content when an early release
-    /// recorded none, for the size limits to check: a stream's length is the stored content's, known without reading it.
+    /// Fills in a version's <see cref="ResourceInfo.ContentLength"/> from its stored content when none is
+    /// recorded, for the size limits to check: a stream's length is the stored content's, known without reading it.
     /// </summary>
     /// <returns>The version with its length, or <see langword="null"/> if it no longer exists.</returns>
     private async Task<ResourceInfo?> WithStoredLengthAsync(ResourceInfo version, CancellationToken cancellationToken)

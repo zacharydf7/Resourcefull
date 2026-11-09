@@ -153,8 +153,7 @@ public enum ResourcePolicyRule
 public sealed record ContainerUsage
 {
     /// <summary>
-    /// The size of every version of every resource in it. A version stored by a release before 3.0 counts its recorded
-    /// length, which an application may have declared wrongly.
+    /// The size of every version of every resource in it.
     /// </summary>
     public required ResourceSize StoredSize { get; init; }
 

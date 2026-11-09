@@ -18,12 +18,6 @@ Any other character is allowed, including `/`, so `2026/10/report.pdf` is a vali
 though: the slash is just part of the name. Joiners (U+200C and U+200D), which some scripts and emoji need, are allowed
 too.
 
-The rule on these characters applies only to names a write creates: uploads, the names copies, moves and renames go
-to, and containers being created or imported. A name stored by a release before 4.0 with these characters inside it can
-still be read and deleted, and an export of it can be imported; a resource with one can be moved or renamed to a name
-that follows the rule. `CreateContainerIfNotExistsAsync` still finds a container with such a name, and checks
-the rule only when it creates one.
-
 Every method that takes a name checks it before contacting storage, and throws `ArgumentNullException` for `null` and
 `ArgumentException` for a name that breaks the rules, so an API can turn that into a 400. To check a name yourself
 first, for example to validate a whole request before acting on any of it, call `ResourceNames.IsValidContainerName`

@@ -95,8 +95,8 @@ database.
   (U+1F600) after `�` (U+FFFD), where ordinal order lists it before. A listing still returns every name exactly once. See
   [Listing resources](../listing.md).
 - **Text can't hold U+0000,** the null character, in PostgreSQL. No stored name or version ID has one, so a lookup of
-  one finds nothing. Storing a version whose name, version ID, content type or origin has one, such as a name from an
-  older release's export, throws `ArgumentException`, as does setting such a content type. A copy or move to a
+  one finds nothing. Storing a version whose name, version ID, content type or origin has one
+  throws `ArgumentException`, as does setting such a content type. A copy or move to a
   container whose name has one reports that the container doesn't exist.
 - **A write locks its name with an advisory lock,** `pg_advisory_xact_lock`, which ends with its transaction, so
   writers of a name take turns. The lock's key is a 64-bit hash of the name, in the same key space as any advisory

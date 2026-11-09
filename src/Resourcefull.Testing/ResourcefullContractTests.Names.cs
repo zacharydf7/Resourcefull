@@ -28,7 +28,7 @@ public abstract partial class ResourcefullContractTests
     [Fact]
     public async Task ExistingName_ShouldStayReadableRenamableAndDeletable_WhenItBreaksTheRulesForNewNames()
     {
-        // Arrange: names an earlier release could have stored, put straight into the provider.
+        // Arrange: names only the looser stored-name rules accept, put straight into the provider.
         using ServiceProvider provider = BuildServiceProvider();
         IResourceContainerClient container = await NewContainerAsync(provider);
         ResourceRepository repository = provider.GetRequiredService<ResourceRepository>();
@@ -56,7 +56,7 @@ public abstract partial class ResourcefullContractTests
     {
         Requires(SupportsImport, "importing");
 
-        // Arrange: an export of a name an earlier release could have stored, and a container name that's fine.
+        // Arrange: an export of a name only the looser rules accept, and a container name that's fine.
         using ServiceProvider provider = BuildServiceProvider();
         IResourceContainerClient container = await NewContainerAsync(provider);
         await provider.GetRequiredService<ResourceRepository>().AddResourceAsync(
@@ -77,7 +77,7 @@ public abstract partial class ResourcefullContractTests
     [Fact]
     public async Task CreateContainerIfNotExistsAsync_ShouldReturnTheContainer_WhenItsOlderNameBreaksTheRulesForNewNames()
     {
-        // Arrange: a container an earlier release could have created, put straight into the provider.
+        // Arrange: a container name only the looser rules accept, put straight into the provider.
         using ServiceProvider provider = BuildServiceProvider();
         string name = NewContainerName() + "\tolder";
         await provider.GetRequiredService<ResourceRepository>().AddContainerAsync(name, new Dictionary<string, string>());

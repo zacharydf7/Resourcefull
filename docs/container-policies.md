@@ -30,11 +30,8 @@ Without `UseContainerPolicies` or `UsePolicyProvider`, nothing is checked and no
 | `ReadOnly` | upload, restore, copy and move in or out, delete, deleting the container, changing an expiry, metadata or content type, changing the container's metadata, bringing back or purging a version from the [bin](deleting-safely.md#the-bin) | is refused before anything changes; and [expiry](expiry.md) leaves its expired versions, and its bin, until it's writable again |
 
 A refused write throws `ResourcePolicyViolationException`, whose `Rule` says which rule it broke, and stores nothing.
-A restore, copy or move is checked for every version it brings, by its stored length (measured from its content,
-without reading it, for a version an early release stored without one), since its content doesn't pass through your
-application; a rename within a container changes nothing it holds, so only `ReadOnly` applies to it. A length an
-early release recorded wrongly isn't caught this way: the [hash backfill](providers/sql-server-upgrades.md#recording-hashes-for-older-versions)
-reports those.
+A restore, copy or move is checked for every version it brings, by its stored length, since its content doesn't pass
+through your application; a rename within a container changes nothing it holds, so only `ReadOnly` applies to it.
 
 - **Sizes count every version.** `MaxContainerSize` includes older versions until they're deleted, including a
   pruned version's five minutes with [expiry](expiry.md) on, so with [versioning](versioning.md) a container's history

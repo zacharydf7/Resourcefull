@@ -14,8 +14,9 @@ All three return `null` when the resource (or the version you asked for) doesn't
 unless you pass a `versionId`.
 
 The stream from `DownloadStreamingAsync` reads from storage as you read it, so memory use stays flat whatever the
-size. It's read-only and forward-only: `Length` is the content's length and `Position` counts the bytes read, but it
-can't seek. Dispose it when you're done, which releases what the provider keeps for it (with SQL Server, a database
+size. It's read-only and forward-only: `Length` is the content's length (the range's, when you ask for a range) and
+`Position` counts the bytes read, but it can't seek. `TotalLength` on the download is always the whole content's length.
+Dispose the stream when you're done, which releases what the provider keeps for it (with SQL Server, a database
 context). Disposing the download disposes its stream, so
 `await using ResourceDownloadResult? download = await container.DownloadStreamingAsync(...)` does it too.
 

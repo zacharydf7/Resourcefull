@@ -42,15 +42,13 @@ public sealed record ResourceInfo
     public string? ContentType { get; init; }
 
     /// <summary>
-    /// The length of the stored content in bytes, measured as it was written. Versions stored by releases before
-    /// lengths were measured keep the length their caller declared.
+    /// The length of the stored content in bytes, measured as it was written.
     /// </summary>
     public long? ContentLength { get; init; }
 
     /// <summary>
     /// The SHA-256 of the content, as <c>sha256:</c> followed by lowercase hex, computed as it was written and stored
-    /// with the version. <see langword="null"/> means not recorded yet (a version stored before hashes were kept, until
-    /// the SQL Server provider's ContentHashBackfill reaches it), never a mismatch.
+    /// with the version. <see langword="null"/> means not recorded, never a mismatch.
     /// </summary>
     public string? ContentHash { get; init; }
 

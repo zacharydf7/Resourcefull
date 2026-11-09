@@ -159,8 +159,7 @@ internal static class ContainerArchive
                             Stream target = await entry.OpenAsync(cancellationToken).ConfigureAwait(false);
                             await using (target.ConfigureAwait(false))
                                 await hashing.CopyToAsync(target, cancellationToken).ConfigureAwait(false);
-                            // Measured, rather than the recorded length, which an early release may have taken from
-                            // its caller.
+                            // Measured, since the recorded length may be wrong.
                             content = hashing.Complete(null, version.LastModified);
                             if (version.ContentHash is not null && content.ContentHash != version.ContentHash)
                             {

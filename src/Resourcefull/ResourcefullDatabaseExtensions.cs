@@ -18,7 +18,7 @@ public static class ResourcefullDatabaseExtensions
     /// there is one. If it's canceled while a migration is applying, that migration rolls back. Run it from a
     /// deployment step, or at the startup of a single instance: a migration can change settings of the whole database.
     /// On SQL Server, for example, turning on <c>READ_COMMITTED_SNAPSHOT</c>, which one migration does on a database
-    /// that doesn't have it yet, disconnects every other session on the database.
+    /// that doesn't have it yet, rolls back any transaction another session has open on the database and ends that session.
     /// </remarks>
     /// <param name="services">The application's services, with Resourcefull added.</param>
     /// <param name="cancellationToken">Cancels the migration.</param>

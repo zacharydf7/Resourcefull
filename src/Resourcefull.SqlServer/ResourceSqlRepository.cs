@@ -43,7 +43,7 @@ internal class ResourceSqlRepository(IDbContextFactory<ResourceDbContext> dbCont
 
     protected override int ChunksDeletedPerStatement => ChunksPerDeleteStatement;
 
-    /// <summary>Releases before 3.0 stored versions without a length, and before that without a hash.</summary>
+    /// <summary>The database may hold versions without a recorded length or hash.</summary>
     protected override bool MayHoldUnmeasuredVersions => true;
 
     protected override bool IsForeignKeyViolation(Exception exception) =>
@@ -139,7 +139,7 @@ internal class ResourceSqlRepository(IDbContextFactory<ResourceDbContext> dbCont
         CancellationToken cancellationToken)
     {
         // One aggregate over the container's version rows, from their recorded lengths, which doesn't touch the chunks;
-        // the bin's rows are added up apart. Only if an early release stored versions without a length are their chunks'
+        // the bin's rows are added up apart. Only if some versions have no recorded length are their chunks'
         // lengths added up, separately.
         UsageRow usage = (await dbContext.Database.SqlQuery<UsageRow>(dbContext.QualifyTables($"""
             SELECT COALESCE(SUM(CASE WHEN r.[DeletedAt] IS NULL THEN r.[ContentLength] END), 0) AS [StoredSize],

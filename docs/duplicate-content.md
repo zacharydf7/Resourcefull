@@ -30,10 +30,6 @@ await foreach (ResourceInfo resource in container.ListResourcesAsync(cancellatio
 Console.WriteLine($"{duplicateBytes:N0} of {storedBytes:N0} bytes in {container.Name} are copies of content it already holds.");
 ```
 
-A version stored before 3.0 has no hash until SQL Server's
-[hash backfill](providers/sql-server-upgrades.md#recording-hashes-for-older-versions) reaches it. The loop skips versions
-without a hash, and so does the query below (`ContentHash IS NOT NULL`), so neither total includes them.
-
 ## Measuring with SQL Server, PostgreSQL or SQLite
 
 With a database provider, one query measures every container at once, without reading any content:

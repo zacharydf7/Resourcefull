@@ -59,7 +59,7 @@ internal abstract class EntityFrameworkRepository(IDbContextFactory<ResourceDbCo
     protected virtual string? DatabaseRefusingNul => null;
 
     /// <summary>
-    /// Whether the database may hold versions an early release stored without a length or a hash: their length is then
+    /// Whether the database may hold versions stored without a length or a hash: their length is then
     /// added up from their chunks, and a copy reads and hashes their content.
     /// </summary>
     protected virtual bool MayHoldUnmeasuredVersions => false;
@@ -699,7 +699,7 @@ internal abstract class EntityFrameworkRepository(IDbContextFactory<ResourceDbCo
         ThrowIfUnstorable(destination);
         (string destinationContainerName, string destinationName) = destination.Resource;
         condition ??= new ResourceWriteCondition();
-        // A version stored before hashes were kept has none to copy, so its content is read, and hashed, as an upload's is.
+        // A version with no hash has none to copy, so its content is read, and hashed, as an upload's is.
         if (MayHoldUnmeasuredVersions)
         {
             using ResourceDbContext dbContext = dbContextFactory.CreateDbContext();
@@ -1190,7 +1190,7 @@ internal abstract class EntityFrameworkRepository(IDbContextFactory<ResourceDbCo
             if (start == 0 && end == existingResource.Length)
                 return new ResourceStream(PageReader(dbContext, existingResource.Id), existingResource.Length, dbContext);
 
-            // Only the chunks the range overlaps, found by adding up their lengths: releases have stored different
+            // Only the chunks the range overlaps, found by adding up their lengths: versions can be stored in different
             // chunk sizes, so a position can't be turned into an index by division.
             ChunkSpan chunks = await ChunkSpanAsync(dbContext, existingResource.Id, start, end, cancellationToken).ConfigureAwait(false);
             return new ResourceStream(PageReader(dbContext, existingResource.Id, chunks.AfterIndex, chunks.ThroughIndex),
@@ -1212,7 +1212,7 @@ internal abstract class EntityFrameworkRepository(IDbContextFactory<ResourceDbCo
     internal Func<CancellationToken, Task<IReadOnlyList<ReadOnlyMemory<byte>>>> PageReader(ResourceDbContext dbContext,
         long resourceId, int? afterIndex = null, int? throughIndex = null)
     {
-        // No assumption about where indexes start: the first release numbered chunks from zero.
+        // No assumption about where indexes start: stored chunks may be numbered from zero.
         int? lastIndex = afterIndex;
         bool exhausted = false;
         var buffers = new byte[ChunksPerReadPage][];
@@ -1949,7 +1949,7 @@ internal abstract class EntityFrameworkRepository(IDbContextFactory<ResourceDbCo
         using ResourceDbContext dbContext = dbContextFactory.CreateDbContext();
 
         // One query over the container's version rows. Neither order has an index of its own, so it reads them all, as
-        // usage does. SQL Server sorts NULL lowest, so a version an early release stored without a length comes last.
+        // usage does. SQL Server sorts NULL lowest, so a version stored without a length comes last.
         IQueryable<ResourceModel> versions = dbContext.Resources.Where(r => r.ContainerName == containerName);
         versions = order == ResourceVersionOrder.LargestFirst
             ? versions.OrderByDescending(r => r.ContentLength).ThenBy(r => r.VersionId)

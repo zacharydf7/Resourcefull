@@ -71,7 +71,7 @@ public sealed class ResourceHttpResult : IResult, IActionResult
         HttpResponse response = httpContext.Response;
         response.ContentType = resource.ContentType ?? "application/octet-stream";
         // The stream knows its length but can't seek, so ASP.NET Core wouldn't set this by itself. It's measured from
-        // the stored content, unlike a length an earlier release recorded from its caller.
+        // the stored content, which a recorded length may not match.
         response.ContentLength = content.Length;
         bool inline = options.Inline && Displays(options.InlineContentTypes, resource.ContentType);
         var disposition = new ContentDispositionHeaderValue(inline ? "inline" : "attachment");

@@ -579,8 +579,8 @@ internal partial class ResourceServiceClient
 
         /// <summary>
         /// Whether two versions with the same ID differ in what can't change in place: content, LastModified or
-        /// CopiedFrom. Content is compared by hash when both have one, since a version stored before lengths were
-        /// measured may record a length its content doesn't have, and by length otherwise.
+        /// CopiedFrom. Content is compared by hash when both have one, since a recorded length can be wrong, and
+        /// by length otherwise.
         /// </summary>
         private static bool ContentDiffers(ResourceInfo ours, ResourceInfo theirs) =>
             (ours.ContentHash is not null && theirs.ContentHash is not null

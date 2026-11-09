@@ -14,8 +14,7 @@ public sealed class ResourceConditions
     /// <summary>
     /// Go ahead only if the name's current version has this <see cref="ResourceInfo.ContentHash"/>
     /// (<c>sha256:…</c>). When it comes from an HTTP <c>If-Match</c> header whose entity tag is the content hash, pass
-    /// the tag without its quotes. A version stored before 3.0 has no hash until <c>ContentHashBackfill</c> records
-    /// one, so it meets no hash condition.
+    /// the tag without its quotes. A version with no recorded hash meets no hash condition.
     /// </summary>
     public string? IfMatchContentHash { get; init; }
 

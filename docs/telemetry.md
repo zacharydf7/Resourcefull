@@ -115,13 +115,13 @@ metrics. It also has:
 | `upload_append` | `AppendUploadAsync` | `resourcefull.offset`: where the append started |
 | `upload_complete` | `CompleteUploadAsync` | `resourcefull.conditional`; `resourcefull.write_mode`: `create` or `replace`; a `resourcefull prune` child span; with an [upload inspector](upload-inspection.md), a `resourcefull inspect` child span |
 | `upload_cancel` | `CancelUploadAsync` | |
-| `restore` | `RestoreVersionAsync` | a `resourcefull prune` child span; with SQL Server, `resourcefull.batches` when it stores the version's content again, as for a version stored before 3.0 without a hash |
+| `restore` | `RestoreVersionAsync` | a `resourcefull prune` child span; with SQL Server, `resourcefull.batches` when it stores the version's content again, as for a version with no recorded hash |
 | `download` | `DownloadStreamingAsync`, `DownloadContentAsync` | for a range, `resourcefull.range`, as HTTP writes it: `100-199`, or `100-` to the end |
 | `get_info` | `GetResourceInfoAsync` | |
 | `exists` | `ExistsAsync` | |
 | `get_usage` | `GetUsageAsync` | |
 | `get_container_policy` | `GetPolicyAsync` | |
-| `copy` | `CopyResourceAsync` | `resourcefull.destination_container`; `resourcefull.write_mode`: `create` or `replace`; a `resourcefull prune` child span; with SQL Server, `resourcefull.batches` when it stores the content again, as for a version stored before 3.0 without a hash |
+| `copy` | `CopyResourceAsync` | `resourcefull.destination_container`; `resourcefull.write_mode`: `create` or `replace`; a `resourcefull prune` child span; with SQL Server, `resourcefull.batches` when it stores the content again, as for a version with no recorded hash |
 | `move` | `MoveResourceAsync`, `RenameResourceAsync` | `resourcefull.destination_container` |
 | `set_expiry` | `SetExpiryAsync` | |
 | `set_metadata` | `SetResourceMetadataAsync` | |

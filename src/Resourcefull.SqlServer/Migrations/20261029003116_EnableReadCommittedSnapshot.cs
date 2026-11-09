@@ -12,9 +12,8 @@ namespace Resourcefull.SqlServer.Migrations
         {
             // Row-versioned reads remove the reader/writer deadlock class. ALTER DATABASE can't run inside the migration
             // transaction, so this migration holds nothing else: if it fails nothing has changed and it can simply be
-            // run again. ROLLBACK IMMEDIATE forces other connections off, so it is skipped when already on (as on
-            // databases upgraded by earlier releases, which enabled it with the key redesign) and otherwise needs a
-            // maintenance window.
+            // run again. ROLLBACK IMMEDIATE rolls back other sessions' open transactions and ends those sessions, so it is
+            // skipped when already on and otherwise needs a maintenance window.
             migrationBuilder.Sql("""
                 IF (SELECT [is_read_committed_snapshot_on] FROM sys.databases WHERE [database_id] = DB_ID()) = 0
                     ALTER DATABASE CURRENT SET READ_COMMITTED_SNAPSHOT ON WITH ROLLBACK IMMEDIATE;

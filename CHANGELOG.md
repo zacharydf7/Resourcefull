@@ -2,10 +2,7 @@
 
 ## Unreleased
 
-The first release this changelog covers, and the first under the Resourcefull License: free to use, including in
-commercial projects, with no rights to the source. Versions before 4.0 were released under the MIT license, which still
-applies to them. A database from an earlier release can be upgraded: see
-[Upgrading the database](docs/providers/sql-server-upgrades.md#a-database-from-a-release-before-40).
+Free to use under the Resourcefull License, including in commercial projects, with no rights to the source.
 
 ### Where files live
 

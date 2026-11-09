@@ -20,7 +20,8 @@ public sealed class ResourceDownloadResult(ResourceInfo resourceInfo, Stream str
 
     /// <summary>
     /// The content, or the range of it that was asked for, read-only and forward-only; it's read from the store as you
-    /// read it. The caller disposes it, directly or by disposing this result.
+    /// read it. It can't seek, but its <see cref="Stream.Length"/> is available: the content's length, or the range's when
+    /// one was asked for. The caller disposes it, directly or by disposing this result.
     /// </summary>
     public Stream Stream { get; } = stream;
 

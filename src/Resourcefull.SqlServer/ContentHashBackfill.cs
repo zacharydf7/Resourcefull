@@ -5,7 +5,7 @@ using Resourcefull.Providers;
 namespace Resourcefull.SqlServer;
 
 /// <summary>
-/// Records the content hash of versions stored before hashes were kept, and reports every version whose recorded
+/// Records the content hash of every version that has none, and reports every version whose recorded
 /// length doesn't match its content. It reads the content of each version without a hash once, so run it when the
 /// load allows. It works through those versions in the order they were stored, recording each hash as soon as it is
 /// computed, so it can be stopped at any point and run again later to carry on; once every version has a hash, a run
