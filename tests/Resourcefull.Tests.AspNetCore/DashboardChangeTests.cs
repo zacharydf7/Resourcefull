@@ -205,6 +205,32 @@ public class DashboardChangeTests
             features.GetProperty("downloadLinks").GetBoolean(), features.GetProperty("uploadLinks").GetBoolean()));
     }
 
+    [Fact]
+    public async Task Features_ShouldNameTheStore_WhenTheDashboardHasAStoreName()
+    {
+        // Arrange
+        await using TestApp app = await TestApp.StartAsync();
+
+        // Act
+        JsonElement features = await app.Client.GetFromJsonAsync<JsonElement>("/archive-dashboard/api/v1/features");
+
+        // Assert
+        Assert.Equal(TestApp.ArchiveStore, features.GetProperty("store").GetString());
+    }
+
+    [Fact]
+    public async Task Features_ShouldGiveANullStore_WhenTheDashboardHasNoStoreName()
+    {
+        // Arrange
+        await using TestApp app = await TestApp.StartAsync();
+
+        // Act
+        JsonElement features = await app.Client.GetFromJsonAsync<JsonElement>("/resourcefull/api/v1/features");
+
+        // Assert
+        Assert.Equal(JsonValueKind.Null, features.GetProperty("store").ValueKind);
+    }
+
     private static HttpRequestMessage DeleteFrom(string site)
     {
         HttpRequestMessage request = Change(HttpMethod.Delete, $"resource?container={TestApp.Container}&name=a.txt");

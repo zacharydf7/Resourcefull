@@ -40,7 +40,8 @@ Free to use under the Resourcefull License, including in commercial projects, wi
 - **[Download links](docs/sharing-links.md) and [upload links](docs/upload-links.md)** that work without signing in, until
   they expire.
 - **[Resumable uploads](docs/aspnet-core/resumable-uploads.md)** over tus, for Uppy and tus-js-client.
-- **[A dashboard](docs/aspnet-core/dashboard.md)** showing health, usage against limits, files and their versions.
+- **[A dashboard](docs/aspnet-core/dashboard.md)** for each store, showing health, usage against limits, files and their
+  versions.
 
 ### Running it
 

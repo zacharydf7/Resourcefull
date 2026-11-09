@@ -146,8 +146,8 @@ public static partial class ResourcefullDashboardEndpointRouteBuilderExtensions
         api.MapGet("/features", (HttpContext httpContext) =>
         {
             Record(httpContext, "features");
-            return Results.Json(new FeaturesView(options.AllowChanges, options.AllowChanges && options.DownloadLinkPath is not null,
-                options.AllowChanges && options.UploadLinkPath is not null), Json);
+            return Results.Json(new FeaturesView(options.StoreName, options.AllowChanges,
+                options.AllowChanges && options.DownloadLinkPath is not null, options.AllowChanges && options.UploadLinkPath is not null), Json);
         });
 
         api.MapGet("/health", async (HttpContext httpContext, CancellationToken cancellationToken) =>
@@ -345,5 +345,5 @@ public static partial class ResourcefullDashboardEndpointRouteBuilderExtensions
     private sealed record ResourceView(string Name, string VersionId, bool IsLatest, string? ContentType, long? ContentLength,
         DateTimeOffset LastModified, DateTimeOffset? ExpiresAt, IReadOnlyDictionary<string, string> Metadata);
 
-    private sealed record FeaturesView(bool Changes, bool DownloadLinks, bool UploadLinks);
+    private sealed record FeaturesView(string? Store, bool Changes, bool DownloadLinks, bool UploadLinks);
 }

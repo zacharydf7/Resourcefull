@@ -102,6 +102,9 @@ app.MapResourcefullDashboard("/resourcefull/archive", new ResourcefullDashboardO
 }).RequireAuthorization("admins");
 ```
 
+A dashboard for a named store shows the name in its header and in the browser tab's title, and names the store when it
+asks before deleting a version, a file or a container, so with two dashboards open you can tell which one you're in.
+
 A dashboard for a named store runs no health checks by default, because a check named `resourcefull` may be another
 store's. To see this store's health, name its check in `HealthChecks`. If the dashboard creates [links](#links), add the store's signer with
 `AddResourcefullLinks("archive")`, and point `DownloadLinkPath` and `UploadLinkPath` at endpoints that serve that store.
@@ -226,7 +229,7 @@ follow the same authorization as the page. A later change that would break a cal
 | `GET api/v1/expiring?container=` | `items`: the container's 20 versions that expire soonest, soonest first, leaving out versions without an expiry; 404 when the container doesn't exist. |
 | `GET api/v1/versions?container=&name=` | `items`: every version of one file, the current one first; 404 when the file or the container doesn't exist. |
 | `GET api/v1/expired` | `supported`: whether the provider supports expiry; `count`: how many expired versions are waiting for the sweep, counting up to 100; `more`: whether there are more than that; and `oldestExpiry`: when the first of them expired, or `null` when none are waiting. |
-| `GET api/v1/features` | `changes`, `downloadLinks` and `uploadLinks`: whether the dashboard was mapped to allow each. |
+| `GET api/v1/features` | `store`: the `StoreName` the dashboard was mapped with, or `null` for the store `AddResourcefull` adds; and `changes`, `downloadLinks` and `uploadLinks`: whether the dashboard was mapped to allow each. |
 
 With `AllowChanges`, these endpoints change what's stored. Each needs the `X-Resourcefull-Dashboard` header, with any
 value, and answers 403 Forbidden without it. When the store refuses a change, they answer with the status code and

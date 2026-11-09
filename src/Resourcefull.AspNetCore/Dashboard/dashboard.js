@@ -94,8 +94,19 @@ function showError(status, error) {
   status.classList.add("error");
 }
 
-// What the dashboard may change, as the app mapped it; nothing until the features endpoint answers.
-let features = { changes: false, downloadLinks: false, uploadLinks: false };
+// The store the dashboard is for and what it may change, as the app mapped it; nothing until the features endpoint
+// answers.
+let features = { store: null, changes: false, downloadLinks: false, uploadLinks: false };
+
+// Sets the tab's title from the view's parts, most specific first, so two dashboards' tabs say which store each shows.
+function setTitle(...parts) {
+  document.title = [...parts, features.store, "Resourcefull"].filter(part => part !== null).join(" · ");
+}
+
+// Names the store in a prompt before a deletion, for a dashboard mapped for a named store.
+function inStore() {
+  return features.store === null ? "" : " in the store " + features.store;
+}
 
 // Sends a change. The header tells the server the change came from this page, since another site's page can't send it.
 async function send(method, path, parameters, body) {
@@ -301,7 +312,7 @@ async function showContainer(name, focus) {
   const heading = document.getElementById("container-name");
   heading.textContent = name;
   if (focus) heading.focus();
-  document.title = name + " · Resourcefull";
+  setTitle(name);
   const summary = document.getElementById("container-summary");
   summary.replaceChildren();
   // Switching containers clears what the forms showed for the last one, such as an upload link.
@@ -368,7 +379,7 @@ function showVersions(container, name, focus) {
   const heading = document.getElementById("versions-name");
   heading.textContent = name;
   if (focus) heading.focus();
-  document.title = name + " · " + container + " · Resourcefull";
+  setTitle(name, container);
   fillList("versions", "versions", { container, name }, ++viewRequest, version => {
     const tr = element("tr");
     const id = element("th", version.versionId + " (" + versionText(version) + ")");
@@ -416,7 +427,7 @@ async function restoreVersion(version) {
 }
 
 async function deleteVersion(version) {
-  if (!confirm("Delete version " + version.versionId + "?")) return;
+  if (!confirm("Delete version " + version.versionId + " of " + shownFile.name + inStore() + "?")) return;
   const file = shownFile;
   const status = document.getElementById("versions-change");
   if (await attempt(status, async () => {
@@ -495,7 +506,7 @@ document.getElementById("edit-cancel").addEventListener("click", () => {
 document.getElementById("delete-file").addEventListener("click", async () => {
   const file = shownFile;
   const { container, name } = file;
-  if (!confirm("Delete every version of " + name + "?")) return;
+  if (!confirm("Delete every version of " + name + inStore() + "?")) return;
   if (await attempt(document.getElementById("versions-change"), async () => {
     await send("DELETE", "resource", { container, name });
     return "Deleted " + name + ".";
@@ -509,7 +520,7 @@ function showContainers(focus) {
   shownFile = null;
   viewRequest++;
   showView("containers-view");
-  document.title = "Resourcefull";
+  setTitle();
   if (focus) document.getElementById("containers-heading").focus();
 }
 
@@ -613,7 +624,7 @@ uploadLinkForm.addEventListener("submit", async event => {
 
 document.getElementById("delete-container").addEventListener("click", async () => {
   const name = shownContainer;
-  const typed = prompt("This deletes every file in " + name + ". Type the container's name to delete it.");
+  const typed = prompt("This deletes every file in " + name + inStore() + ". Type the container's name to delete it.");
   if (typed === null) return;
   const status = document.getElementById("delete-container-status");
   if (typed !== name) {
@@ -636,6 +647,11 @@ async function loadFeatures() {
     features = await api("features");
   } catch {
     return;
+  }
+  if (features.store !== null) {
+    const store = document.getElementById("store");
+    store.textContent = "Store: " + features.store;
+    store.hidden = false;
   }
   for (const node of document.querySelectorAll("[data-change]")) node.hidden = !features.changes;
   for (const node of document.querySelectorAll("[data-upload-links]")) node.hidden = !features.uploadLinks;
