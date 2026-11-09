@@ -15,7 +15,7 @@ New releases can add migrations. To upgrade in production:
    say a migration needs one.
 
 To apply the scripts step by step, run the ones under `scripts/Migrations/` that the database is missing, oldest
-first, with `sqlcmd -b -I` (or SSMS in SQLCMD mode with `:on error exit` at the top; otherwise SSMS carries on after an
+first, with `sqlcmd -b` (or SSMS in SQLCMD mode with `:on error exit` at the top; otherwise SSMS carries on after an
 error). Each script applies one migration, skips itself when `__EFMigrationsHistory` already records it, and is safe to
 run again if it's interrupted. `Resourcefull.sql` applies all of them in one go.
 

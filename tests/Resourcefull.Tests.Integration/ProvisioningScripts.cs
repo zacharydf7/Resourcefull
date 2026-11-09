@@ -21,6 +21,7 @@ internal static partial class ProvisioningScripts
     /// <summary>Every script runs against the database it is connected to; this is all that precedes the generated body.</summary>
     public const string Preamble =
         "SET XACT_ABORT ON;\n" +
+        "SET QUOTED_IDENTIFIER ON;\n" +
         "GO\n" +
         "\n";
 

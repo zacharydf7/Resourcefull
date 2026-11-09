@@ -31,8 +31,10 @@ internal sealed class SqlServerDatabase(IDbContextFactory<ResourceDbContext> dbC
     public override string GenerateScript()
     {
         using ResourceDbContext dbContext = dbContextFactory.CreateDbContext();
-        // As in the packaged scripts: a failed statement rolls back its migration's transaction.
-        return "SET XACT_ABORT ON;" + Environment.NewLine + "GO" + Environment.NewLine + Environment.NewLine
+        // As in the packaged scripts: a failed statement rolls back its migration's transaction, and the filtered indexes
+        // can be created whatever the runner sets QUOTED_IDENTIFIER to.
+        return "SET XACT_ABORT ON;" + Environment.NewLine + "SET QUOTED_IDENTIFIER ON;" + Environment.NewLine + "GO"
+            + Environment.NewLine + Environment.NewLine
             + dbContext.GetService<IMigrator>().GenerateScript(options: MigrationsSqlGenerationOptions.Idempotent);
     }
 }

@@ -95,13 +95,12 @@ example `~/.nuget/packages/resourcefull.sqlserver/<version>/scripts/`. Create th
 connected to it:
 
 ```shell
-sqlcmd -S <server> -d <database> -b -I -i Resourcefull.sql
+sqlcmd -S <server> -d <database> -b -i Resourcefull.sql
 ```
 
 The scripts run against the database you connect to and never create or switch databases. `-b` stops at the first
-error, and `-I` turns on `QUOTED_IDENTIFIER`, which the filtered indexes need. `Resourcefull.sql` brings an empty or
-older database to the current schema and is safe to run again. The scripts aren't added to projects that reference
-the package.
+error. `Resourcefull.sql` brings an empty or older database to the current schema and is safe to run again. The scripts
+aren't added to projects that reference the package.
 
 The packaged scripts are for tables without a [schema](#choosing-a-schema). With a schema, have the application, configured
 with that schema, write the script and run it the same way:

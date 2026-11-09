@@ -39,7 +39,6 @@ name read from a file or a form often carries a trailing newline or space. See [
 With SQL Server, the version was deleted while it was being read, so its content ended early. Read the current version
 again.
 
-## Scripts fail with `QUOTED_IDENTIFIER` errors, or carry on after an error
+## Scripts carry on after an error
 
-Run them with `sqlcmd -b -I`: `-I` turns on `QUOTED_IDENTIFIER`, which the filtered indexes need, and `-b` stops at
-the first error. In SSMS, use SQLCMD mode with `:on error exit` at the top.
+Run them with `sqlcmd -b`, which stops at the first error. In SSMS, use SQLCMD mode with `:on error exit` at the top.

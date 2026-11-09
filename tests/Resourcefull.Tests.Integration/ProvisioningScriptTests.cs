@@ -93,6 +93,22 @@ public class ProvisioningScriptTests(SqlServerFixture fixture)
     }
 
     [Fact]
+    public async Task FreshInstallScript_ShouldProduceAWorkingDatabase_WhenTheRunnerLeavesQuotedIdentifierOff()
+    {
+        fixture.SkipIfUnavailable();
+
+        // Arrange
+        ProvisioningScript script = ProvisioningScripts.Expected().Single(s => s.FromMigration is null);
+        string connectionString = fixture.AllocateDatabase("QuotedIdentifierOff");
+
+        // Act
+        await ProvisioningScripts.ApplyAsync("SET QUOTED_IDENTIFIER OFF;\nGO\n" + ProvisioningScripts.ReadCommitted(script), connectionString);
+
+        // Assert
+        await AssertCurrentSchemaAsync(connectionString);
+    }
+
+    [Fact]
     public async Task FreshInstallScript_ShouldChangeNothing_WhenRunASecondTime()
     {
         fixture.SkipIfUnavailable();
