@@ -9,16 +9,16 @@
   </PropertyGroup>
 
 	<ItemGroup>
+  	<!-- At least 6.1.8, which brings in a System.Security.Cryptography.Pkcs without known vulnerabilities. -->
   	<PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.8" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
-		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+		<!-- EF Core Design, a build-only reference that must match EF Core, has known vulnerabilities below 10.0.2. -->
+		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.2" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.2">
 		  <PrivateAssets>all</PrivateAssets>
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
-		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.14" />
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
-		<!-- Lifts the version Microsoft.Data.SqlClient brings in transitively, which has known vulnerabilities. -->
-		<PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.2" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.2" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -33,7 +33,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261104004041_Resourcefull_AddMetadataSearch', N'10.0.14');
+    VALUES (N'20261104004041_Resourcefull_AddMetadataSearch', N'10.0.2');
 END;
 
 COMMIT;

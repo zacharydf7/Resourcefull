@@ -72,7 +72,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20240611171637_InitialCreate', N'10.0.14');
+    VALUES (N'20240611171637_InitialCreate', N'10.0.2');
 END;
 
 COMMIT;
@@ -182,7 +182,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20250513172319_AddVersioning', N'10.0.14');
+    VALUES (N'20250513172319_AddVersioning', N'10.0.2');
 END;
 
 COMMIT;
@@ -370,7 +370,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20260624193539_RedesignKeysAndVersioning', N'10.0.14');
+    VALUES (N'20260624193539_RedesignKeysAndVersioning', N'10.0.2');
 END;
 
 COMMIT;
@@ -500,7 +500,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261028213132_NameLimitsAndCaseSensitiveNames', N'10.0.14');
+    VALUES (N'20261028213132_NameLimitsAndCaseSensitiveNames', N'10.0.2');
 END;
 
 COMMIT;
@@ -546,7 +546,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261028220856_UniqueLatestVersion', N'10.0.14');
+    VALUES (N'20261028220856_UniqueLatestVersion', N'10.0.2');
 END;
 
 COMMIT;
@@ -568,7 +568,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261029003116_EnableReadCommittedSnapshot', N'10.0.14');
+    VALUES (N'20261029003116_EnableReadCommittedSnapshot', N'10.0.2');
 END;
 GO
 
@@ -587,7 +587,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261029021712_AddContentHash', N'10.0.14');
+    VALUES (N'20261029021712_AddContentHash', N'10.0.2');
 END;
 
 COMMIT;
@@ -624,7 +624,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261029234505_AddCopiedFrom', N'10.0.14');
+    VALUES (N'20261029234505_AddCopiedFrom', N'10.0.2');
 END;
 
 COMMIT;
@@ -653,7 +653,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261030011747_AddExpiresAt', N'10.0.14');
+    VALUES (N'20261030011747_AddExpiresAt', N'10.0.2');
 END;
 
 COMMIT;
@@ -682,7 +682,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261031020447_Resourcefull_AddStagedAt', N'10.0.14');
+    VALUES (N'20261031020447_Resourcefull_AddStagedAt', N'10.0.2');
 END;
 
 COMMIT;
@@ -723,7 +723,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261102224754_Resourcefull_DropStoredUri', N'10.0.14');
+    VALUES (N'20261102224754_Resourcefull_DropStoredUri', N'10.0.2');
 END;
 
 COMMIT;
@@ -744,7 +744,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261103061336_Resourcefull_AddDeclaredLength', N'10.0.14');
+    VALUES (N'20261103061336_Resourcefull_AddDeclaredLength', N'10.0.2');
 END;
 
 COMMIT;
@@ -789,7 +789,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261103231332_Resourcefull_AddRetention', N'10.0.14');
+    VALUES (N'20261103231332_Resourcefull_AddRetention', N'10.0.2');
 END;
 
 COMMIT;
@@ -826,7 +826,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261104004041_Resourcefull_AddMetadataSearch', N'10.0.14');
+    VALUES (N'20261104004041_Resourcefull_AddMetadataSearch', N'10.0.2');
 END;
 
 COMMIT;
@@ -871,7 +871,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261104022754_Resourcefull_AddBin', N'10.0.14');
+    VALUES (N'20261104022754_Resourcefull_AddBin', N'10.0.2');
 END;
 
 COMMIT;
@@ -932,7 +932,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261106153821_Resourcefull_SweepKeys', N'10.0.14');
+    VALUES (N'20261106153821_Resourcefull_SweepKeys', N'10.0.2');
 END;
 
 COMMIT;

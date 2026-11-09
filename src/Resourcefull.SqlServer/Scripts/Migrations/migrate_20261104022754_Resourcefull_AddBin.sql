@@ -41,7 +41,7 @@ IF NOT EXISTS (
 )
 BEGIN
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-    VALUES (N'20261104022754_Resourcefull_AddBin', N'10.0.14');
+    VALUES (N'20261104022754_Resourcefull_AddBin', N'10.0.2');
 END;
 
 COMMIT;
