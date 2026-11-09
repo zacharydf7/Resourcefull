@@ -1,6 +1,8 @@
 ﻿using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,6 +21,79 @@ public class ResourcefullServiceCollectionExtensionsTests
 
         // Assert
         Assert.Throws<InvalidOperationException>(() => services.AddResourcefull(options => { }));
+    }
+
+    [Fact]
+    public void RemoveResourcefull_ShouldLeaveNothingOfTheFirstRegistration_WhenTheStoreIsAddedAgain()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddResourcefull(options => options.UseInMemory().UseVersioning(5).UseExpiry());
+
+        // Act
+        services.RemoveResourcefull();
+        services.AddResourcefull(options => options.UseSqlite($"Data Source={Guid.NewGuid():N}.db"));
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        // Assert
+        Assert.Equal(1, provider.GetRequiredService<IOptions<ResourcefullOptions>>().Value.MaxVersions);
+        Assert.Empty(provider.GetServices<IHostedService>());
+        Assert.Equal("ResourceSqliteRepository", scope.ServiceProvider.GetRequiredService<ResourceRepository>().GetType().Name);
+    }
+
+    [Theory]
+    [InlineData(null, "archive")]
+    [InlineData("archive", null)]
+    public async Task RemoveResourcefull_ShouldLeaveOtherStoresWorking_WhenGivenAStoreName(string? removed, string? kept)
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddResourcefull(options => options.UseInMemory());
+        services.AddKeyedResourcefull("archive", options => options.UseInMemory());
+
+        // Act
+        services.RemoveResourcefull(removed);
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+
+        // Assert
+        Assert.Null(scope.ServiceProvider.GetStoreService<IResourceServiceClient>(removed));
+        await scope.ServiceProvider.GetStoreService<IResourceServiceClient>(kept)!.CreateContainerAsync("container");
+    }
+
+    [Fact]
+    public async Task RemoveResourcefull_ShouldLeaveAHealthCheckUsingTheNewStore_WhenTheStoreIsAddedAgain()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddResourcefull(options => options.UseInMemory());
+        services.AddHealthChecks().AddResourcefullCheck();
+
+        // Act
+        services.RemoveResourcefull();
+        services.AddResourcefull(options => options.UseInMemory());
+        await using ServiceProvider provider = services.BuildServiceProvider();
+        HealthReport report = await provider.GetRequiredService<HealthCheckService>().CheckHealthAsync();
+
+        // Assert
+        Assert.Equal(HealthStatus.Healthy, report.Entries["resourcefull"].Status);
+    }
+
+    [Fact]
+    public void RemoveResourcefull_ShouldChangeNothing_WhenNoStoreHasTheName()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        services.AddResourcefull(options => options.UseInMemory());
+        int registrations = services.Count;
+
+        // Act
+        services.RemoveResourcefull("missing");
+
+        // Assert
+        Assert.Equal(registrations, services.Count);
     }
 
     /// <summary>Services configured from <paramref name="json"/>, as appsettings.json would give it.</summary>

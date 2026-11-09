@@ -44,6 +44,32 @@ public static class ResourcefullServiceCollectionExtensions
         return AddStore(services, storeName, configure);
     }
 
+    /// <summary>
+    /// Removes what <see cref="AddResourcefull"/> or <see cref="AddKeyedResourcefull"/> registered for a store, so that it
+    /// can be added again with other settings or another provider, as a test host does to replace the application's
+    /// store. Other stores are left alone. If there's no such store, it does nothing.
+    /// </summary>
+    /// <remarks>
+    /// Registrations made separately, such as <c>AddResourcefullLinks</c> and <c>AddResourcefullCheck</c>, aren't
+    /// removed, and use whichever store replaces the removed one. Everything a provider registered while the store was
+    /// added is removed with it, so a custom provider should register its services under the store's name, not share them
+    /// with <c>TryAdd</c>.
+    /// </remarks>
+    /// <param name="services">The application's service collection.</param>
+    /// <param name="storeName">The store's name, or <see langword="null"/> for the store added with <see cref="AddResourcefull"/>.</param>
+    /// <returns><paramref name="services"/>, for chaining.</returns>
+    public static IServiceCollection RemoveResourcefull(this IServiceCollection services, string? storeName = null)
+    {
+        ServiceDescriptor? recorded = services.FirstOrDefault(d => d.ServiceType == typeof(StoreRegistrations)
+            && ((StoreRegistrations)d.ImplementationInstance!).StoreName == storeName);
+        if (recorded is null) return services;
+
+        foreach (ServiceDescriptor descriptor in ((StoreRegistrations)recorded.ImplementationInstance!).Descriptors)
+            services.Remove(descriptor);
+        services.Remove(recorded);
+        return services;
+    }
+
     private static IServiceCollection AddStore(IServiceCollection services, string? name, Action<ResourcefullOptionsBuilder> configure)
     {
         // A second call would replace some of the first one's settings and keep the rest.
@@ -56,6 +82,7 @@ public static class ResourcefullServiceCollectionExtensions
 
         var builder = new ResourcefullOptionsBuilder(services, name);
         services.AddOptions();
+        var earlier = new HashSet<ServiceDescriptor>(services);
         if (name is not null) services.Configure<ResourcefullOptions>(name, options => options.StoreName = name);
         services.Add(new ServiceDescriptor(typeof(IResourceServiceClient), name, (provider, _) =>
         {
@@ -74,6 +101,10 @@ public static class ResourcefullServiceCollectionExtensions
         }
         builder.ThrowIfInconsistent();
 
+        services.AddSingleton(new StoreRegistrations(name, [.. services.Where(d => !earlier.Contains(d))]));
         return services;
     }
+
+    /// <summary>What adding a store registered, for <see cref="RemoveResourcefull"/>.</summary>
+    private sealed record StoreRegistrations(string? StoreName, IReadOnlyList<ServiceDescriptor> Descriptors);
 }

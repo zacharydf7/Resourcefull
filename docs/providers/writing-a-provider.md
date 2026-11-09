@@ -424,6 +424,10 @@ public static ResourcefullOptionsBuilder UseFiles(this ResourcefullOptionsBuilde
 }
 ```
 
+When `RemoveResourcefull` removes a store, everything your method registered for it goes too. So keep each store's
+services under `builder.StoreName`, as `UseFiles` does, and don't share one between stores with `TryAdd`: removing the
+store that added it would take it from the others.
+
 The store `AddResourcefull` adds has no name, and in .NET's own container a `null` key is the same as no key, so the
 same code works for named and unnamed stores. A provider that indexes metadata for search also passes the store's
 search keys, as in [Metadata search](#metadata-search).

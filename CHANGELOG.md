@@ -46,3 +46,4 @@ Free to use under the Resourcefull License, including in commercial projects, wi
 
 - **[Telemetry](docs/telemetry.md)** for every operation, through OpenTelemetry, and **[health checks](docs/health-checks.md)**.
 - **[Provisioning and upgrades](docs/providers/sql-server-upgrades.md)** through migrations or scripts.
+- **[Replacing a store in a test host](docs/providers/in-memory.md#with-a-test-host)** with `RemoveResourcefull`.

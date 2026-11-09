@@ -44,24 +44,22 @@ For tests of time-dependent code, register a `TimeProvider` before building the 
 ### With a test host
 
 A test host such as `WebApplicationFactory` runs your application's own startup, which has already called
-`AddResourcefull`, so calling it again in `ConfigureTestServices` throws "Resourcefull is already added". Choose the
-provider in the application instead, from something the test host sets, such as its environment:
+`AddResourcefull`, so calling it again in `ConfigureTestServices` throws "Resourcefull is already added". Call
+`RemoveResourcefull` first, which removes what the application's call registered:
 
 ```csharp
-// In Program.cs
-builder.Services.AddResourcefull(options =>
-{
-    if (builder.Environment.IsEnvironment("Testing")) options.UseInMemory();
-    else options.UseSqlServer(builder.Configuration.GetConnectionString("Files")!);
-});
-```
-
-```csharp
-// In a test
 await using WebApplicationFactory<Program> factory = new WebApplicationFactory<Program>()
-    .WithWebHostBuilder(host => host.UseEnvironment("Testing"));
+    .WithWebHostBuilder(host => host.ConfigureTestServices(services =>
+    {
+        services.RemoveResourcefull();
+        services.AddResourcefull(options => options.UseInMemory());
+    }));
 using HttpClient client = factory.CreateClient();
 ```
 
-Don't remove `IResourceServiceClient` from the services to get past that error: the first registration's settings stay
-behind.
+For a [named store](../several-stores.md), pass its name. Other stores are left alone. Anything the application
+registered separately stays. Signed links and `AddResourcefullCheck` use the new store, but a provider's own check, such
+as `AddResourcefullSqlServerCheck`, needs the new store to use that provider. If it doesn't, remove the check's
+registration from `HealthCheckServiceOptions.Registrations` in the test host.
+
+Don't remove `IResourceServiceClient` from the services yourself: the first registration's settings stay behind.
