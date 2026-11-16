@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,21 @@ public sealed class PostgreSqlIntegrationTests(PostgreSqlFixture fixture)
     private static readonly ActivitySource TestSource = new("Resourcefull.Tests.PostgreSql");
 
     private static readonly string[] Tables = ["ResourceChunks", "ResourceContainers", "ResourceMetadata", "Resources", "__EFMigrationsHistory"];
+
+    [Fact]
+    public void Model_ShouldBuildWithoutWarningOfACollectionWithNoComparer_WhenCalled()
+    {
+        // Arrange
+        using var dbContext = new ResourceDbContext(new DbContextOptionsBuilder<ResourceDbContext>()
+            .UseNpgsql("Host=unused")
+            .ConfigureWarnings(warnings => warnings.Throw(CoreEventId.CollectionWithoutComparer)).Options);
+
+        // Act
+        Exception? failure = Record.Exception(() => dbContext.Model);
+
+        // Assert
+        Assert.Null(failure);
+    }
 
     [Fact]
     public async Task MigrateResourcefullDatabaseAsync_ShouldPutTheTablesAndHistoryInTheSchema_WhenGivenASchema()

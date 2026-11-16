@@ -1,10 +1,12 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Resourcefull.Sqlite;
+using Resourcefull.Sqlite.Models;
 
 namespace Resourcefull.Tests.Sqlite;
 
@@ -25,6 +27,44 @@ public class SqliteIntegrationTests(SqliteFixture fixture)
 
         // Assert
         Assert.Equal(77, dbContext.Database.GetCommandTimeout());
+    }
+
+    [Fact]
+    public void Model_ShouldBuildWithoutWarningOfACollectionWithNoComparer_WhenCalled()
+    {
+        // Arrange
+        using var dbContext = new ResourceDbContext(new DbContextOptionsBuilder<ResourceDbContext>()
+            .UseSqlite("Data Source=unused")
+            .ConfigureWarnings(warnings => warnings.Throw(CoreEventId.CollectionWithoutComparer)).Options);
+
+        // Act
+        Exception? failure = Record.Exception(() => dbContext.Model);
+
+        // Assert
+        Assert.Null(failure);
+    }
+
+    [Fact]
+    public async Task SaveChangesAsync_ShouldSaveMetadataChangedInPlace_WhenTheResourceIsTracked()
+    {
+        // Arrange
+        await using ServiceProvider provider = fixture.BuildServiceProvider();
+        IResourceContainerClient container =
+            await provider.GetRequiredService<IResourceServiceClient>().CreateContainerAsync($"c-{Guid.NewGuid():N}");
+        await container.UploadAsync("r", BinaryData.FromString("x"),
+            new ResourceUploadOptions { Metadata = new Dictionary<string, string> { ["author"] = "ada" } });
+
+        // Act
+        await using (ResourceDbContext dbContext =
+            await provider.GetRequiredService<IDbContextFactory<ResourceDbContext>>().CreateDbContextAsync())
+        {
+            ResourceModel resource = await dbContext.Resources.SingleAsync(r => r.ContainerName == container.Name);
+            resource.Metadata["author"] = "grace";
+            await dbContext.SaveChangesAsync();
+        }
+
+        // Assert
+        Assert.Equal("grace", (await container.GetResourceInfoAsync("r"))!.Metadata["author"]);
     }
 
     [Fact]

@@ -16,7 +16,7 @@ internal class ResourceContainerConfiguration : IEntityTypeConfiguration<Resourc
 
         builder.Property(rc => rc.Metadata)
             .HasColumnType("text")
-            .HasConversion<MetadataConverter>();
+            .HasConversion<MetadataConverter, MetadataComparer>();
 
         builder.HasMany(rc => rc.Resources)
             .WithOne(r => r.ResourceContainer)

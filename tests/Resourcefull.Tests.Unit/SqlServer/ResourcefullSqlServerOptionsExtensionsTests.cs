@@ -223,6 +223,21 @@ public class ResourcefullSqlServerOptionsExtensionsTests
         Assert.Equal(tables.Order(), ResourceDbContext.TableNames.Order());
     }
 
+    [Fact]
+    public void Model_ShouldBuildWithoutWarningOfACollectionWithNoComparer_WhenCalled()
+    {
+        // Arrange
+        using var dbContext = new ResourceDbContext(new DbContextOptionsBuilder<ResourceDbContext>()
+            .UseSqlServer("Server=unused;Database=unused")
+            .ConfigureWarnings(warnings => warnings.Throw(CoreEventId.CollectionWithoutComparer)).Options);
+
+        // Act
+        Exception? failure = Record.Exception(() => dbContext.Model);
+
+        // Assert
+        Assert.Null(failure);
+    }
+
     [Theory]
     [InlineData("SELECT * FROM [Resources] r JOIN [ResourceChunks] c ON c.[ResourceId] = r.[Id]",
         "SELECT * FROM [files].[Resources] r JOIN [files].[ResourceChunks] c ON c.[ResourceId] = r.[Id]")]

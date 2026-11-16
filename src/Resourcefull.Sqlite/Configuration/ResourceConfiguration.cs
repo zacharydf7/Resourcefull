@@ -32,7 +32,7 @@ internal class ResourceConfiguration : IEntityTypeConfiguration<ResourceModel>
 
         builder.Property(r => r.Metadata)
             .HasColumnType("text")
-            .HasConversion<MetadataConverter>();
+            .HasConversion<MetadataConverter, MetadataComparer>();
 
         // "sha256:" and 64 hex digits.
         builder.Property(r => r.ContentHash)
