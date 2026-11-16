@@ -30,6 +30,10 @@ if (download is not null)
 }
 ```
 
+Read the stream asynchronously where you can, with `ReadAsync` or `CopyToAsync`, as above. Synchronous reads such as
+`Read`, `CopyTo` or `StreamReader.ReadToEnd` work too, on any thread, including a UI thread or a Blazor Server
+component, but they block the thread while the content arrives from the store, which an asynchronous read doesn't.
+
 The stream and the `ResourceInfo` describe the same version, even if another upload makes a newer version current
 while you read. With SQL Server, if the version itself is deleted while you're reading it, the stream throws
 `IOException` rather than ending early. That includes an upload that replaces it: without versioning, each replacing

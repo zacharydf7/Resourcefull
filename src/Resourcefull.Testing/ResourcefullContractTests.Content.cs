@@ -98,6 +98,32 @@ public abstract partial class ResourcefullContractTests
     }
 
     [Fact]
+    public async Task DownloadStreamingAsync_ShouldReadAndDisposeSynchronously_WhenOnASingleThreadedContext()
+    {
+        // Arrange: several MiB, so a provider that fetches content a page at a time fetches several.
+        using ServiceProvider provider = BuildServiceProvider();
+        IResourceContainerClient container = await NewContainerAsync(provider);
+        byte[] payload = RandomNumberGenerator.GetBytes(3 * 1024 * 1024);
+        await container.UploadAsync("report.bin", new MemoryStream(payload));
+
+        // Act: downloaded on the context, as a UI or Blazor Server component would, then read and disposed synchronously
+        // there, blocking the only thread that could run anything posted back to it.
+        byte[] read = await SingleThreadedContext.RunAsync(async () =>
+        {
+            using ResourceDownloadResult? download = await container.DownloadStreamingAsync("report.bin");
+            using var copy = new MemoryStream();
+            byte[] start = new byte[1000];
+            download!.Stream.ReadExactly(start);
+            copy.Write(start);
+            download.Stream.CopyTo(copy);
+            return copy.ToArray();
+        });
+
+        // Assert
+        Assert.Equal(payload, read);
+    }
+
+    [Fact]
     public async Task UploadAsync_ShouldStampTheTimeTheVersionBecameCurrent_WhenTheClockMovesOnWhileTheContentIsRead()
     {
         // Arrange: the clock moves on as the content is read, as it would during a large or slow upload.

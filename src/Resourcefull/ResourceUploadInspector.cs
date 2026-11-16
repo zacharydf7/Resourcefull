@@ -178,13 +178,14 @@ internal sealed class InspectedContentStream : Stream
     public override long Length => throw new NotSupportedException();
     public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
 
+    // On the thread pool, since the content's own reads may resume on the caller's synchronization context or task
+    // scheduler, and a single-threaded one can't run them while Read blocks its only thread.
     public override int Read(byte[] buffer, int offset, int count) =>
-        ReadAsync(buffer.AsMemory(offset, count)).AsTask().GetAwaiter().GetResult();
+        Task.Run(() => ReadAsync(buffer.AsMemory(offset, count)).AsTask()).GetAwaiter().GetResult();
 
     public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
         ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
 
-    // Awaits don't resume on the caller's context: Read blocks on ReadAsync, and would deadlock a single-threaded one.
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         if (_inspection.IsCompleted) await ThrowIfRefusedAsync(cancellationToken).ConfigureAwait(false);

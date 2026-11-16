@@ -1,4 +1,5 @@
 using Resourcefull.EntityFramework;
+using Resourcefull.Testing;
 using System.Text;
 
 namespace Resourcefull.Tests.Unit.SqlServer;
@@ -188,49 +189,71 @@ public class ResourceStreamTests
         Assert.Equal([first.Token, second.Token], tokens);
     }
 
-    [Fact]
-    public void Read_ShouldNotDeadlock_WhenCalledUnderASingleThreadedSynchronizationContext()
+    /// <summary>
+    /// A page that arrives asynchronously, from code that resumes on the caller's context or scheduler, as EF Core's
+    /// execution strategy does.
+    /// </summary>
+    private static ResourceStream ContextResumingStream() => new(async _ =>
     {
-        // Arrange: a page that arrives asynchronously, read on a thread whose context can't run anything while that
-        // thread is blocked in Read, like a UI thread.
-        var stream = new ResourceStream(async _ =>
-        {
-            await Task.Delay(10).ConfigureAwait(false);
-            return [(ReadOnlyMemory<byte>)"abc"u8.ToArray()];
-        }, length: 3);
-        int read = -1;
-        var thread = new Thread(() =>
-        {
-            SynchronizationContext.SetSynchronizationContext(new BlockedThreadContext());
-            read = stream.Read(new byte[3], 0, 3);
-        })
-        { IsBackground = true };
+        await Task.Delay(10);
+        return [(ReadOnlyMemory<byte>)"abc"u8.ToArray()];
+    }, length: 3);
 
-        // Act
-        thread.Start();
-        bool finished = thread.Join(TimeSpan.FromSeconds(10));
+    [Fact]
+    public async Task Read_ShouldNotDeadlock_WhenThePageResumesOnASingleThreadedContext()
+    {
+        // Arrange
+        ResourceStream stream = ContextResumingStream();
+
+        // Act: read on the context's thread, which can't run what the page posts back while Read blocks it.
+        int read = await SingleThreadedContext.RunAsync(() => Task.FromResult(stream.Read(new byte[3], 0, 3)));
 
         // Assert
-        Assert.True(finished, "Read deadlocked waiting for a continuation queued to its own blocked thread.");
         Assert.Equal(3, read);
     }
 
-    /// <summary>Queues posted work for a thread that never gets free to run it.</summary>
-    private sealed class BlockedThreadContext : SynchronizationContext
+    [Fact]
+    public async Task Read_ShouldNotDeadlock_WhenThePageResumesOnABusySingleThreadedScheduler()
     {
-        public override void Post(SendOrPostCallback d, object? state)
+        // Arrange
+        ResourceStream stream = ContextResumingStream();
+        TaskScheduler exclusive = new ConcurrentExclusiveSchedulerPair().ExclusiveScheduler;
+
+        // Act: read in a task on a scheduler that can't run what the page queues to it while Read blocks that task.
+        Task<int> read = Task.Factory.StartNew(() => stream.Read(new byte[3], 0, 3), CancellationToken.None,
+            TaskCreationOptions.None, exclusive);
+
+        // Assert
+        Assert.Equal(3, await read.WaitAsync(TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
+    public async Task Dispose_ShouldNotDeadlock_WhenTheOwnerResumesOnASingleThreadedContext()
+    {
+        // Arrange
+        var owner = new TrackingDisposable();
+        var stream = new ResourceStream(Pages("abc"u8.ToArray()), length: 3, owner);
+
+        // Act
+        await SingleThreadedContext.RunAsync(() =>
         {
-        }
+            stream.Dispose();
+            return Task.FromResult(true);
+        });
+
+        // Assert
+        Assert.True(owner.Disposed);
     }
 
     private sealed class TrackingDisposable : IAsyncDisposable
     {
         public bool Disposed { get; private set; }
 
-        public ValueTask DisposeAsync()
+        // Resumes on the caller's context, as a database context's disposal might.
+        public async ValueTask DisposeAsync()
         {
+            await Task.Delay(10);
             Disposed = true;
-            return ValueTask.CompletedTask;
         }
     }
 }

@@ -25,36 +25,62 @@ internal class ResourceStream(Func<CancellationToken, Task<IReadOnlyList<ReadOnl
     private long _skip = start - pagesStart;
     private readonly long _end = end ?? length;
 
-    // Awaits don't resume on the caller's context: Read blocks on ReadAsync, and would deadlock a single-threaded one.
-    public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken)
+    public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) =>
+        ReadAsync(buffer.AsMemory(offset, count), cancellationToken).AsTask();
+
+    public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        while (NeedsPage()) await FetchPageAsync(cancellationToken).ConfigureAwait(false);
+        return Copy(buffer.Span);
+    }
 
+    public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
+
+    public override int Read(Span<byte> buffer)
+    {
+        // Fetched on the thread pool, since the provider's code beneath may resume on the caller's synchronization
+        // context or task scheduler, and a single-threaded one can't run it while Read blocks its only thread.
+        while (NeedsPage()) Task.Run(() => FetchPageAsync(CancellationToken.None)).GetAwaiter().GetResult();
+        return Copy(buffer);
+    }
+
+    /// <summary>
+    /// Moves to the next chunk with data left to read. Returns true when the page runs out first and the next page must
+    /// be fetched, or false when there's data to copy or no page is left.
+    /// </summary>
+    private bool NeedsPage()
+    {
         while (_currentChunkPosition >= _currentChunkData.Length)
         {
-            if (_pageIndex < _page.Count)
-            {
-                _currentChunkData = _page[_pageIndex++];
-                _currentChunkPosition = (int)Math.Min(_skip, _currentChunkData.Length);
-                _skip -= _currentChunkPosition;
-            }
-            else if (!_exhausted)
-            {
-                _page = await nextPage(cancellationToken).ConfigureAwait(false);
-                _pageIndex = 0;
-                _exhausted = _page.Count == 0;
-            }
-            else
-            {
-                if (_position < _end)
-                    throw new IOException($"The content ended after {_position} of its {length} bytes; it may have been deleted while it was read.");
-                return 0;
-            }
+            if (_pageIndex >= _page.Count) return !_exhausted;
+            _currentChunkData = _page[_pageIndex++];
+            _currentChunkPosition = (int)Math.Min(_skip, _currentChunkData.Length);
+            _skip -= _currentChunkPosition;
+        }
+        return false;
+    }
+
+    private async Task FetchPageAsync(CancellationToken cancellationToken)
+    {
+        _page = await nextPage(cancellationToken).ConfigureAwait(false);
+        _pageIndex = 0;
+        _exhausted = _page.Count == 0;
+    }
+
+    /// <summary>Copies from the current chunk, or returns 0 at the content's end.</summary>
+    private int Copy(Span<byte> destination)
+    {
+        if (_currentChunkPosition >= _currentChunkData.Length)
+        {
+            if (_position < _end)
+                throw new IOException($"The content ended after {_position} of its {length} bytes; it may have been deleted while it was read.");
+            return 0;
         }
 
-        var bytesToCopy = Math.Min(count, _currentChunkData.Length - _currentChunkPosition);
+        var bytesToCopy = Math.Min(destination.Length, _currentChunkData.Length - _currentChunkPosition);
 
-        _currentChunkData.Span.Slice(_currentChunkPosition, bytesToCopy).CopyTo(buffer.AsSpan(offset, bytesToCopy));
+        _currentChunkData.Span.Slice(_currentChunkPosition, bytesToCopy).CopyTo(destination);
 
         _currentChunkPosition += bytesToCopy;
         _position += bytesToCopy;
@@ -84,11 +110,6 @@ internal class ResourceStream(Func<CancellationToken, Task<IReadOnlyList<ReadOnl
         // Nothing to do here as we're not writing to the stream
     }
 
-    public override int Read(byte[] buffer, int offset, int count)
-    {
-        return ReadAsync(buffer, offset, count).GetAwaiter().GetResult();
-    }
-
     public override long Seek(long offset, SeekOrigin origin)
     {
         throw new NotSupportedException();
@@ -106,7 +127,8 @@ internal class ResourceStream(Func<CancellationToken, Task<IReadOnlyList<ReadOnl
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) ReleaseAsync().AsTask().GetAwaiter().GetResult();
+        // On the thread pool, for the reason Read fetches pages there.
+        if (disposing && owner is not null) Task.Run(() => ReleaseAsync().AsTask()).GetAwaiter().GetResult();
         base.Dispose(disposing);
     }
 

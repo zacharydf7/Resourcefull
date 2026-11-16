@@ -101,6 +101,31 @@ public class UploadInspectionTests
         Assert.Null(await store.GetResourceInfoAsync(new ResourceAddress("c", "r")));
     }
 
+    [Fact]
+    public async Task Read_ShouldNotDeadlock_WhenTheContentResumesOnASingleThreadedContext()
+    {
+        // Arrange: an inspector that reads everything, and content whose reads finish on the reader's context.
+        await using InspectedContentStream inspected = InspectedContentStream.Start(
+            new DelegatingUploadInspector(async (upload, cancellationToken) =>
+            {
+                await upload.Content.CopyToAsync(Stream.Null, cancellationToken);
+                return ResourceInspectionResult.Accepted;
+            }),
+            new NewResourceVersion(new ResourceAddress("c", "r"), "v"), Payload.Length, new ContextResumingStream(Payload),
+            new ClientTelemetry("test", new ResourcefullOptions()), "upload", CancellationToken.None);
+
+        // Act: read on the context's thread, which can't run what the content posts back while Read blocks it.
+        long read = await SingleThreadedContext.RunAsync(() =>
+        {
+            using var copy = new MemoryStream();
+            inspected.CopyTo(copy);
+            return Task.FromResult(copy.Length);
+        });
+
+        // Assert
+        Assert.Equal(Payload.Length, read);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(" ")]
@@ -120,6 +145,16 @@ public class UploadInspectionTests
         {
             if (Position > failAt) throw new IOException("The connection was reset.");
             return await base.ReadAsync(buffer, cancellationToken);
+        }
+    }
+
+    /// <summary>Content whose reads resume on the reader's context before they return.</summary>
+    private sealed class ContextResumingStream(byte[] content) : MemoryStream(content)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            return Read(buffer.Span);
         }
     }
 }

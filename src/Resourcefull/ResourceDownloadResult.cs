@@ -23,6 +23,11 @@ public sealed class ResourceDownloadResult(ResourceInfo resourceInfo, Stream str
     /// read it. It can't seek, but its <see cref="Stream.Length"/> is available: the content's length, or the range's when
     /// one was asked for. The caller disposes it, directly or by disposing this result.
     /// </summary>
+    /// <remarks>
+    /// Read it asynchronously where you can, with <c>ReadAsync</c> or <c>CopyToAsync</c>. Reading it synchronously works
+    /// on any thread, including a UI thread or a Blazor Server component, but it blocks the thread while the content
+    /// arrives from the store.
+    /// </remarks>
     public Stream Stream { get; } = stream;
 
     /// <summary>

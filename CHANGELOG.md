@@ -21,6 +21,7 @@ Free to use under the Resourcefull License, including in commercial projects, wi
 - **[Versions](docs/versioning.md)**, with exactly one current version for each name, even when uploads run at once.
 - **[Streaming uploads](docs/uploading.md) and [downloads](docs/downloading.md)** of any size, with memory use that stays
   flat, and with content hashes, [ranges](docs/downloading.md#downloading-part-of-a-resource) and [conditions](docs/concurrency.md).
+  A download's stream can be read synchronously too, on any thread, including a UI thread or a Blazor Server component.
 - **[A warning](docs/troubleshooting.md#an-upload-stored-zero-bytes)** when an upload's stream is already at its end, so
   a stream that wasn't rewound doesn't go unnoticed.
 - **[Uploading in parts](docs/uploading-in-parts.md):** what's arrived survives a dropped connection or a restart.
